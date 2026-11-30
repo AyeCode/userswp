@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: UsersWP 1.2.84\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 20:29+0530\n"
-"PO-Revision-Date: 2026-11-25 20:29+0530\n"
+"POT-Creation-Date: 2026-11-30 13:19+0530\n"
+"PO-Revision-Date: 2026-11-30 13:19+0530\n"
 "Last-Translator: \n"
 "Language-Team: AyeCode Ltd <contact@ayecode.io>\n"
 "Language: en_US\n"
@@ -11,8 +11,10 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Poedit-KeywordsList: _;gettext;gettext_noop;__;_e;_n:1,2;_n_noop:1,2;"
-"_nx:1,2;_x;_ex;esc_attr_e;esc_attr__\n"
+"X-Poedit-KeywordsList: __;__ngettext:1,2;__ngettext_noop:1,2;_c;_e;_ex:1,2c;"
+"_n:1,2;_n_noop:1,2;_nc:4c,1,2;_nx:4c,1,2;_nx_noop:4c,1,2;_x:1,2c;esc_attr__;"
+"esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c;gettext;"
+"gettext_noop\n"
 "X-Poedit-Basepath: ..\n"
 "X-Poedit-SourceCharset: UTF-8\n"
 "X-Generator: Poedit 3.5\n"
@@ -20,13 +22,35 @@ msgstr ""
 "X-Poedit-SearchPathExcluded-0: vendor\n"
 
 #: admin/assets/js/users-wp-admin.js:198
-#: admin/assets/js/users-wp-admin.min.js:1
+#: admin/assets/js/users-wp-admin.min.js:1 admin/class-admin.php:898
 msgid "Form title is required."
 msgstr ""
 
 #: admin/assets/js/users-wp-admin.js:223
 #: admin/assets/js/users-wp-admin.min.js:1
 msgid "There is something that went wrong!"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:40
+msgid ""
+"<strong>Welcome to UsersWP</strong> &#8211; You&lsquo;re almost ready to "
+"start your site. :)"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:43
+msgid "Run the Setup Wizard"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:45
+msgid "Skip setup"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:58 admin/settings/class-settings.php:76
+msgid "Action failed. Please refresh the page and retry."
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:62
+msgid "Cheatin&#8217; huh?"
 msgstr ""
 
 #: admin/class-admin-setup-wizard.php:83
@@ -45,6 +69,39 @@ msgstr ""
 msgid "Ready!"
 msgstr ""
 
+#: admin/class-admin-setup-wizard.php:150
+msgid "Userswp &rsaquo; Setup Wizard"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:196
+msgid "Return to the WordPress Dashboard"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:207
+msgid "Thank you for choosing UsersWP!"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:208
+msgid ""
+"This quick setup wizard will help you configure the basic settings. It's "
+"completely optional and shouldn't take longer than two minutes."
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:209
+msgid ""
+"No time right now? If you don't want to go through the wizard, you can skip "
+"and return to the WordPress dashboard. Come back anytime if you change your "
+"mind!"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:213
+msgid "Not right now"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:215
+msgid "Let's go!"
+msgstr ""
+
 #: admin/class-admin-setup-wizard.php:246
 #: admin/class-admin-setup-wizard.php:251
 msgid "General Settings"
@@ -58,13 +115,77 @@ msgstr ""
 msgid "Menus"
 msgstr ""
 
-#: admin/class-admin-setup-wizard.php:257
+#: admin/class-admin-setup-wizard.php:257 includes/class-tools.php:850
 msgid "Dummy Users"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:279
+#: admin/class-admin-setup-wizard.php:664
+msgid "Skip this step"
 msgstr ""
 
 #: admin/class-admin-setup-wizard.php:281
 #: admin/class-admin-setup-wizard.php:666
 msgid "Continue"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:302
+#: admin/class-admin-setup-wizard.php:336 includes/class-notices.php:25
+msgid "Heads Up!"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:302
+#: admin/class-admin-setup-wizard.php:336
+msgid " User registration is currently not allowed."
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:306
+msgid "Registration is disabled"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:310
+msgid "User accounts may be registered"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:314
+msgid "Logged in users may register new sites"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:318
+msgid "Both sites and user accounts can be registered"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:339
+msgid " Anyone can register"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:357
+msgid "Login/Register"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:363
+msgid "User Profiles"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:369
+msgid "Members Directory"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:383
+msgid "Select the theme main menu"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:386
+msgid "Action"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:412
+#: admin/class-admin-setup-wizard.php:438
+msgid "( Auto detected )"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:435
+msgid "Create new menu in:"
 msgstr ""
 
 #: admin/class-admin-setup-wizard.php:450
@@ -85,7 +206,34 @@ msgstr ""
 msgid "Create Users"
 msgstr ""
 
-#: admin/class-admin-setup-wizard.php:668 includes/class-addons.php:193
+#: admin/class-admin-setup-wizard.php:610
+msgid "Recommended Plugins"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:611
+msgid "Below are a few recommended plugins that will help you with your site."
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:620 includes/class-addons.php:229
+msgid "Installed"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:621 includes/class-addons.php:231
+msgid "Installing"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:645
+#: admin/views/html-admin-page-addons.php:66
+#: admin/views/html-admin-page-addons.php:80
+msgid "More info"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:647
+msgid "Tick to install"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:668
+#: admin/views/html-admin-page-addons.php:101 includes/class-addons.php:193
 #: includes/class-addons.php:230
 msgid "Install"
 msgstr ""
@@ -116,6 +264,30 @@ msgstr ""
 msgid ""
 "This plugin allows you to implement a super security captcha into forms like "
 "registration, login forms etc."
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:710
+msgid "Awesome, you are ready to go!"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:712
+msgid "Thank you for using UsersWP :)"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:715
+msgid "Learn more"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:719
+msgid "Getting started guide"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:723
+msgid "Get Userswp advice in your inbox"
+msgstr ""
+
+#: admin/class-admin-setup-wizard.php:727
+msgid "Have questions? Get help."
 msgstr ""
 
 #: admin/class-admin.php:114
@@ -194,7 +366,11 @@ msgid "Saved"
 msgstr ""
 
 #: admin/class-admin.php:286 admin/settings/class-formbuilder.php:1997
+#: admin/tables/class-user-types-table.php:223
 #: admin/tables/class-user-types-table.php:314
+#: includes/libraries/class-geodirectory-plugin.php:1270
+#: includes/libraries/class-geodirectory-plugin.php:1532
+#: includes/libraries/class-geodirectory-plugin.php:1741
 msgid "Delete"
 msgstr ""
 
@@ -203,6 +379,10 @@ msgid "Deleted"
 msgstr ""
 
 #: admin/class-admin.php:288
+#: templates/bootstrap/modal-profile-image-crop.php:31
+#: templates/bootstrap/modal-profile-image.php:74
+#: templates/modal-profile-image-crop.php:47
+#: templates/modal-profile-image.php:50
 msgid "Cancel"
 msgstr ""
 
@@ -245,13 +425,17 @@ msgid ""
 msgstr ""
 
 #: admin/class-admin.php:433 admin/class-uwp-admin-menus.php:80
-#: admin/menus/class-menus.php:291 includes/class-uwp-privacy.php:33
-#: includes/template-functions.php:196
+#: admin/menus/class-menus.php:291 includes/class-uwp-compatibility.php:90
+#: includes/class-uwp-privacy.php:33 includes/template-functions.php:196
 msgid "UsersWP"
 msgstr ""
 
 #: admin/class-admin.php:499
 msgid "Pending Email Activation"
+msgstr ""
+
+#: admin/class-admin.php:643
+msgid "UsersWP Account Details"
 msgstr ""
 
 #: admin/class-admin.php:675
@@ -286,12 +470,24 @@ msgstr ""
 msgid "View UsersWP Documentation"
 msgstr ""
 
+#: admin/class-admin.php:863
+msgid "Docs"
+msgstr ""
+
 #: admin/class-admin.php:864
 msgid "Visit UsersWP support"
 msgstr ""
 
+#: admin/class-admin.php:864
+msgid "Support"
+msgstr ""
+
 #: admin/class-admin.php:865
 msgid "View translations"
+msgstr ""
+
+#: admin/class-admin.php:865
+msgid "Translations"
 msgstr ""
 
 #: admin/class-admin.php:887 admin/class-admin.php:973 widgets/register.php:33
@@ -301,6 +497,18 @@ msgstr ""
 #: admin/class-admin.php:919
 #, php-format
 msgid "Form %d"
+msgstr ""
+
+#: admin/class-admin.php:953
+msgid "User Type added successfully."
+msgstr ""
+
+#: admin/class-admin.php:984 includes/class-forms.php:414
+msgid "Something went wrong. Please try again."
+msgstr ""
+
+#: admin/class-admin.php:1024
+msgid "The user type has been updated successfully."
 msgstr ""
 
 #: admin/class-admin.php:1033 admin/class-admin.php:1334
@@ -319,9 +527,26 @@ msgstr ""
 msgid "Security nonce failed. Please try again."
 msgstr ""
 
-#: admin/class-admin.php:1164 admin/tables/class-user-types-table.php:40
+#: admin/class-admin.php:1164 admin/class-admin.php:1212
+#: admin/tables/class-user-types-table.php:40
 #: admin/tables/class-user-types-table.php:99
 msgid "User Type"
+msgstr ""
+
+#: admin/class-admin.php:1223 includes/class-addons.php:172
+msgid "Active"
+msgstr ""
+
+#: admin/class-admin.php:1228
+msgid "Select the user type for this account."
+msgstr ""
+
+#: admin/class-admin.php:1273
+msgid "User type updated successfully."
+msgstr ""
+
+#: admin/class-admin.php:1307 admin/class-admin.php:1310
+msgid "Change user type to…"
 msgstr ""
 
 #: admin/class-admin.php:1313 templates/change.php:7
@@ -330,6 +555,18 @@ msgstr ""
 
 #: admin/class-admin.php:1330
 msgid "Security check failed. Please try again."
+msgstr ""
+
+#: admin/class-admin.php:1370
+msgid "Please select a user type to perform this action."
+msgstr ""
+
+#: admin/class-admin.php:1371 admin/class-admin.php:1378
+msgid "Dismiss this notice."
+msgstr ""
+
+#: admin/class-admin.php:1377
+msgid "Please select at least one item to perform this action on."
 msgstr ""
 
 #: admin/class-uwp-admin-help.php:38
@@ -441,6 +678,7 @@ msgid "Tools"
 msgstr ""
 
 #: admin/class-uwp-admin-menus.php:120 admin/class-uwp-admin-menus.php:121
+#: admin/settings/class-user-types.php:207
 #: admin/tables/class-user-types-table.php:41
 msgid "User Types"
 msgstr ""
@@ -457,16 +695,36 @@ msgstr ""
 msgid "Extensions"
 msgstr ""
 
-#: admin/menus/class-menus.php:49
+#: admin/menus/class-menus.php:28
+msgid "UsersWP Endpoints"
+msgstr ""
+
+#: admin/menus/class-menus.php:49 admin/menus/class-menus.php:61
 msgid "Common"
 msgstr ""
 
-#: admin/menus/class-menus.php:52
+#: admin/menus/class-menus.php:52 admin/menus/class-menus.php:73
 msgid "Logged-In"
 msgstr ""
 
-#: admin/menus/class-menus.php:55
+#: admin/menus/class-menus.php:55 admin/menus/class-menus.php:86
 msgid "Logged-Out"
+msgstr ""
+
+#: admin/menus/class-menus.php:62
+msgid "Common links are visible to everyone."
+msgstr ""
+
+#: admin/menus/class-menus.php:74
+msgid "Logged-In links are not visible to visitors who are not logged in."
+msgstr ""
+
+#: admin/menus/class-menus.php:87
+msgid "Logged-Out links are not visible to users who are logged in."
+msgstr ""
+
+#: admin/menus/class-menus.php:102
+msgid "Select all"
 msgstr ""
 
 #: admin/menus/class-menus.php:106
@@ -481,7 +739,7 @@ msgstr ""
 #: admin/settings/class-uwp-settings-general.php:75
 #: admin/settings/class-uwp-settings-general.php:370
 #: includes/class-pages.php:326 templates/bootstrap/change.php:39
-#: widgets/account.php:95
+#: templates/change.php:15 widgets/account.php:95
 msgid "Account"
 msgstr ""
 
@@ -501,6 +759,18 @@ msgstr ""
 msgid ""
 "Click on any box below to add a field of that type on %s form. You must use "
 "a fieldset to group your fields."
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:135
+msgid "Standard Fields"
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:144
+msgid "Predefined Fields"
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:154
+msgid "Custom Fields"
 msgstr ""
 
 #: admin/settings/class-formbuilder.php:172
@@ -528,8 +798,38 @@ msgid ""
 "in all other forms."
 msgstr ""
 
+#: admin/settings/class-formbuilder.php:387
+msgid "Select user type"
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:397
+#, php-format
+msgid "%1$s - #%2$s"
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:416
+msgid ""
+"Add different user types to create custom registration forms with unique "
+"roles and redirects."
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:418
+#: admin/settings/class-user-types.php:70
+#: admin/settings/class-user-types.php:160
+#: admin/settings/class-user-types.php:209
+msgid "Add User Type"
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:478
+msgid "Fieldset (section separator)"
+msgstr ""
+
 #: admin/settings/class-formbuilder.php:479
 msgid "This adds a section separator with a title."
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:522
+msgid "There are no custom fields here yet."
 msgstr ""
 
 #: admin/settings/class-formbuilder.php:538
@@ -831,8 +1131,16 @@ msgstr ""
 msgid "Fieldset:"
 msgstr ""
 
+#: admin/settings/class-formbuilder.php:1281 widgets/user-meta.php:59
+msgid "Label"
+msgstr ""
+
 #: admin/settings/class-formbuilder.php:1281
 msgid "This will be the label for the field."
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:1307
+msgid "Form Label: (Optional)"
 msgstr ""
 
 #: admin/settings/class-formbuilder.php:1307
@@ -846,6 +1154,10 @@ msgstr ""
 
 #: admin/settings/class-formbuilder.php:1327
 msgid "This will be displayed below the field in the form."
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:1333
+msgid "Field Description"
 msgstr ""
 
 #: admin/settings/class-formbuilder.php:1369
@@ -864,6 +1176,10 @@ msgstr ""
 
 #: admin/settings/class-formbuilder.php:1399
 msgid "Enter placeholder text for this field."
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:1401
+msgid "Placeholder"
 msgstr ""
 
 #: admin/settings/class-formbuilder.php:1401
@@ -1003,7 +1319,8 @@ msgstr ""
 #: admin/settings/class-formbuilder.php:1782
 #: admin/settings/class-uwp-settings-profile-tabs.php:827
 #: admin/settings/class-uwp-settings-user-sorting.php:616
-#: widgets/profile-section.php:41
+#: templates/bootstrap/forgot.php:27 templates/bootstrap/login.php:33
+#: templates/bootstrap/register.php:34 widgets/profile-section.php:41
 msgid "Close"
 msgstr ""
 
@@ -1022,6 +1339,10 @@ msgstr ""
 #: admin/settings/class-formbuilder.php:1837
 msgid ""
 "Enter a extra validation message to show to the user if validation fails."
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:1985
+msgid "No options available"
 msgstr ""
 
 #: admin/settings/class-formbuilder.php:2032
@@ -1059,8 +1380,24 @@ msgid ""
 "{optgroup}Sports|Cricket/Cricket,Football/Football,Hockey{/optgroup}"
 msgstr ""
 
+#: admin/settings/class-formbuilder.php:2046
+msgid "Option Values :"
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:2057
+msgid "A full country list will be shown"
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:2065
+msgid "Available translation languages list will be shown"
+msgstr ""
+
 #: admin/settings/class-formbuilder.php:2094
 msgid "Select the date format."
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:2095
+msgid "Date Format :"
 msgstr ""
 
 #: admin/settings/class-formbuilder.php:2152
@@ -1083,6 +1420,14 @@ msgstr ""
 msgid ""
 "Select file types to allowed for file uploading. (Select multiple file types "
 "by holding down \"Ctrl\" key.)"
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:2216
+msgid "Allowed file types :"
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:2221
+msgid "All types"
 msgstr ""
 
 #: admin/settings/class-formbuilder.php:2224
@@ -1124,6 +1469,14 @@ msgid ""
 "Lets you use this field as register form field, set from register tab above."
 msgstr ""
 
+#: admin/settings/class-formbuilder.php:2359
+msgid "Include this field in register form:"
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:2363
+msgid "This is mandatory register form field."
+msgstr ""
+
 #: admin/settings/class-formbuilder.php:2373
 msgid "Include this field in register form"
 msgstr ""
@@ -1131,6 +1484,14 @@ msgstr ""
 #: admin/settings/class-formbuilder.php:2393
 #: admin/settings/class-formbuilder.php:2413
 msgid "Lets you use this field as register ONLY form field."
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:2394
+msgid "Include this field ONLY in register form:"
+msgstr ""
+
+#: admin/settings/class-formbuilder.php:2398
+msgid "This field is applicable only for register form."
 msgstr ""
 
 #: admin/settings/class-formbuilder.php:2408
@@ -1199,12 +1560,28 @@ msgstr ""
 msgid "Your settings have been saved."
 msgstr ""
 
+#: admin/settings/class-settings.php:383
+msgid "Upload Image"
+msgstr ""
+
+#: admin/settings/class-settings.php:384 includes/class-files.php:380
+msgid "Remove Image"
+msgstr ""
+
 #: admin/settings/class-settings.php:754
 #: admin/settings/class-user-types.php:134
 #: admin/settings/class-user-types.php:144
 #: admin/settings/class-user-types.php:302
 #: admin/settings/class-user-types.php:312
 msgid "Select a page&hellip;"
+msgstr ""
+
+#: admin/settings/class-settings.php:757
+msgid "Edit Page"
+msgstr ""
+
+#: admin/settings/class-settings.php:760
+msgid "View Page"
 msgstr ""
 
 #: admin/settings/class-settings.php:921
@@ -1285,6 +1662,25 @@ msgstr ""
 msgid ""
 "Page to link when Terms and Conditions custom field added to form. If not "
 "set then default setting will be used."
+msgstr ""
+
+#: admin/settings/class-user-types.php:182
+msgid "Edit User Type"
+msgstr ""
+
+#: admin/settings/class-user-types.php:212
+msgid ""
+"Create and manage different user types with custom roles and registration "
+"forms."
+msgstr ""
+
+#: admin/settings/class-user-types.php:326 templates/profile-header.php:77
+#: templates/user-avatar.php:39
+msgid "Update"
+msgstr ""
+
+#: admin/settings/class-user-types.php:330
+msgid "Edit registration form"
 msgstr ""
 
 #: admin/settings/class-user-types.php:379
@@ -1669,6 +2065,7 @@ msgstr ""
 #: includes/class-emails.php:299 includes/class-forms.php:5223
 #: includes/class-pages.php:325 templates/bootstrap/forgot.php:66
 #: templates/bootstrap/login.php:11 templates/bootstrap/login.php:16
+#: templates/bootstrap/register.php:75 templates/bootstrap/reset.php:49
 #: templates/login.php:6 templates/login.php:15 widgets/login.php:50
 #: widgets/login.php:141
 msgid "Login"
@@ -1685,6 +2082,7 @@ msgstr ""
 #: admin/settings/class-uwp-settings-general.php:73
 #: admin/settings/class-uwp-settings-general.php:360
 #: includes/class-pages.php:330 templates/bootstrap/change.php:50
+#: templates/change.php:15
 msgid "Profile"
 msgstr ""
 
@@ -1758,7 +2156,9 @@ msgstr ""
 #: admin/settings/class-uwp-settings-general.php:136
 #: admin/settings/class-uwp-settings-general.php:288
 #: templates/bootstrap/forgot.php:77 templates/bootstrap/login.php:88
-#: templates/bootstrap/register.php:17 templates/register.php:9
+#: templates/bootstrap/register.php:17 templates/bootstrap/reset.php:60
+#: templates/forgot.php:17 templates/login.php:30 templates/register.php:9
+#: templates/reset.php:25
 msgid "Create account"
 msgstr ""
 
@@ -1904,7 +2304,7 @@ msgid "Enter the forgot password title."
 msgstr ""
 
 #: admin/settings/class-uwp-settings-general.php:298
-#: templates/bootstrap/login.php:99
+#: templates/bootstrap/login.php:99 templates/login.php:31
 msgid "Forgot password?"
 msgstr ""
 
@@ -2250,7 +2650,6 @@ msgid ""
 msgstr ""
 
 #: admin/settings/class-uwp-settings-general.php:729
-#: includes/class-status.php:346
 msgid "Register Page"
 msgstr ""
 
@@ -2261,7 +2660,6 @@ msgid ""
 msgstr ""
 
 #: admin/settings/class-uwp-settings-general.php:736
-#: includes/class-status.php:350
 msgid "Login Page"
 msgstr ""
 
@@ -2272,7 +2670,6 @@ msgid ""
 msgstr ""
 
 #: admin/settings/class-uwp-settings-general.php:743
-#: includes/class-status.php:354
 msgid "Account Page"
 msgstr ""
 
@@ -2283,7 +2680,6 @@ msgid ""
 msgstr ""
 
 #: admin/settings/class-uwp-settings-general.php:750
-#: includes/class-status.php:358
 msgid "Change Password Page"
 msgstr ""
 
@@ -2292,7 +2688,6 @@ msgid "This is the front end Change Password page."
 msgstr ""
 
 #: admin/settings/class-uwp-settings-general.php:757
-#: includes/class-status.php:362
 msgid "Forgot Password Page"
 msgstr ""
 
@@ -2303,7 +2698,6 @@ msgid ""
 msgstr ""
 
 #: admin/settings/class-uwp-settings-general.php:764
-#: includes/class-status.php:366
 msgid "Reset Password Page"
 msgstr ""
 
@@ -2314,7 +2708,6 @@ msgid ""
 msgstr ""
 
 #: admin/settings/class-uwp-settings-general.php:771
-#: includes/class-status.php:370
 msgid "Users List Page"
 msgstr ""
 
@@ -2413,7 +2806,16 @@ msgid "User Comments"
 msgstr ""
 
 #: admin/settings/class-uwp-settings-profile-tabs.php:691
+#: includes/class-templates.php:1176
+msgid "Tab Name"
+msgstr ""
+
+#: admin/settings/class-uwp-settings-profile-tabs.php:691
 msgid "This will be the name of profile tab."
+msgstr ""
+
+#: admin/settings/class-uwp-settings-profile-tabs.php:712
+msgid "Tab key"
 msgstr ""
 
 #: admin/settings/class-uwp-settings-profile-tabs.php:712
@@ -2446,6 +2848,10 @@ msgstr ""
 #: admin/settings/class-uwp-settings-profile-tabs.php:754
 #: admin/settings/class-uwp-settings-profile-tabs.php:775
 msgid "Select privacy for displaying profile tab and content."
+msgstr ""
+
+#: admin/settings/class-uwp-settings-profile-tabs.php:755
+msgid "Privacy:"
 msgstr ""
 
 #: admin/settings/class-uwp-settings-profile-tabs.php:762
@@ -2619,7 +3025,19 @@ msgid "Sort users by random"
 msgstr ""
 
 #: admin/settings/class-uwp-settings-user-sorting.php:554
+msgid "Frontend title"
+msgstr ""
+
+#: admin/settings/class-uwp-settings-user-sorting.php:554
 msgid "This is the text used for the sort option."
+msgstr ""
+
+#: admin/settings/class-uwp-settings-user-sorting.php:571
+msgid "Ascending"
+msgstr ""
+
+#: admin/settings/class-uwp-settings-user-sorting.php:572
+msgid "Descending"
 msgstr ""
 
 #: admin/settings/class-uwp-settings-user-sorting.php:574
@@ -2666,8 +3084,31 @@ msgstr ""
 msgid "Link Copied!"
 msgstr ""
 
-#: admin/tables/class-user-types-table.php:166 includes/class-pages.php:329
+#: admin/tables/class-user-types-table.php:164
+msgid "Slug"
+msgstr ""
+
+#: admin/tables/class-user-types-table.php:164
+msgid "ID"
+msgstr ""
+
+#: admin/tables/class-user-types-table.php:165
+msgid "Link"
+msgstr ""
+
+#: admin/tables/class-user-types-table.php:166
 msgid "change"
+msgstr ""
+
+#: admin/tables/class-user-types-table.php:215
+#: includes/libraries/class-geodirectory-plugin.php:1263
+#: includes/libraries/class-geodirectory-plugin.php:1523
+#: includes/libraries/class-geodirectory-plugin.php:1732
+msgid "Edit"
+msgstr ""
+
+#: admin/tables/class-user-types-table.php:216
+msgid "Edit Fields"
 msgstr ""
 
 #: admin/tables/class-user-types-table.php:335
@@ -2698,6 +3139,10 @@ msgid ""
 "wp-easy-updates.zip\", \"_blank\");' >download</a> and install it now."
 msgstr ""
 
+#: admin/views/html-admin-page-addons.php:100
+msgid "Licence key"
+msgstr ""
+
 #: admin/views/html-admin-page-addons.php:101
 msgid "Enter your licence key"
 msgstr ""
@@ -2705,6 +3150,77 @@ msgstr ""
 #: admin/views/html-admin-page-addons.php:104
 #, php-format
 msgid "%sFind your licence key here%s OR %sBuy one here%s"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:72
+msgid ""
+"Please copy and paste this information in your ticket when contacting "
+"support:"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:73
+msgid "Get system report"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:76
+msgid "Copy for Support"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:77
+msgid "Copying to clipboard failed. Please press Ctrl/Cmd+C to copy."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:83
+msgid "WordPress Environment"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:88
+msgid "Home URL"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:92
+msgid "Site URL"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:96
+msgid "UWP version"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:100
+msgid "WP version"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:104
+msgid "WP multisite"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:108
+msgid "WP memory limit"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:111
+#, php-format
+msgid "%1$s - We recommend setting memory to at least 64MB. See: %2$s"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:111
+msgid "Increasing memory allocated to PHP"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:118
+msgid "WP debug mode"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:128
+msgid "WP cron"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:138
+msgid "Language"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:142
+msgid "UWP Installation Mode"
 msgstr ""
 
 #: admin/views/html-admin-page-status-report.php:146
@@ -2723,13 +3239,266 @@ msgstr ""
 msgid "UsersWP is Activate for Single Site"
 msgstr ""
 
+#: admin/views/html-admin-page-status-report.php:168
+msgid "Server Environment"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:173
+msgid "Server info"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:177
+msgid "PHP version"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:180
+#, php-format
+msgid "%1$s - We recommend a minimum PHP version of 5.6."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:188
+msgid "PHP post max size"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:192
+msgid "PHP time limit"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:196
+msgid "PHP max input vars"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:200
+msgid "cURL version"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:204
+msgid "SUHOSIN installed"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:215
+msgid "MySQL version"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:219
+#, php-format
+msgid "%1$s - We recommend a minimum MySQL version of 5.6. See: %2$s"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:219
+msgid "WordPress requirements"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:228
+msgid "Max upload size"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:232
+msgid "Default timezone is UTC"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:235
+#, php-format
+msgid "Default timezone is %s - it should be UTC"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:242
+msgid "fsockopen/cURL"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:247
+msgid ""
+"Your server does not have fsockopen or cURL enabled - PayPal IPN and other "
+"scripts which communicate with other servers will not work. Contact your "
+"hosting provider."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:252
+msgid "SoapClient"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:257
+#, php-format
+msgid ""
+"Your server does not have the %s class enabled - some gateway plugins which "
+"use SOAP may not work as expected."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:262
+msgid "DOMDocument"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:267
+#, php-format
+msgid ""
+"Your server does not have the %s class enabled - HTML/Multipart emails, and "
+"also some extensions, will not work without DOMDocument."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:272
+msgid "GZip"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:277
+#, php-format
+msgid ""
+"Your server does not support the %s function - this is required to use the "
+"GeoIP database from MaxMind."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:282
+msgid "GD Library"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:287
+#, php-format
+msgid ""
+"Your server does not have enabled %s - this is required for image processing."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:292
+msgid "Multibyte string"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:297
+#, php-format
+msgid ""
+"Your server does not support the %s functions - this is required for better "
+"character encoding. Some fallbacks will be used instead for it."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:302
+msgid "Remote POST"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:307
+#: admin/views/html-admin-page-status-report.php:317
+#, php-format
+msgid "%s failed. Contact your hosting provider."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:312
+msgid "Remote GET"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:350
+msgid "User Platform"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:355
+msgid "Platform"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:359
+msgid "Browser name"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:363
+msgid "Browser version"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:367
+msgid "User agent"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:375
+msgid "Database"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:380
+msgid "UWP database version"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:384
+msgid "Database Prefix"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:387
+#, php-format
+msgid "%1$s - We recommend using a prefix with less than 20 characters."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:395
+msgid "Total Database Size"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:400
+msgid "Database Data Size"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:405
+msgid "Database Index Size"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:414
+msgid "Table does not exist"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:416
+#: admin/views/html-admin-page-status-report.php:426
+#, php-format
+msgid "Data: %.2fMB + Index: %.2fMB"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:435
+msgid "Security"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:440
+msgid "Secure connection (HTTPS)"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:445
+msgid "Your site is not using HTTPS."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:450
+msgid "Hide errors from visitors"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:455
+msgid "Error messages should not be shown to visitors."
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:464
+msgid "Active Plugins"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:477
+#: admin/views/html-admin-page-status-report.php:568
+#: admin/views/html-admin-page-status-report.php:595
+#, php-format
+msgid "%s is available"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:481
+msgid "Network enabled"
+msgstr ""
+
 #: admin/views/html-admin-page-status-report.php:487
 msgid "Visit plugin homepage"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:492
+#, php-format
+msgid "by %s"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:506
+msgid "UWP Pages"
 msgstr ""
 
 #: admin/views/html-admin-page-status-report.php:516
 #, php-format
 msgid "Edit %s page"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:525
+msgid "Page not set"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:528
+msgid "Page ID is set, but the page does not exist"
 msgstr ""
 
 #: admin/views/html-admin-page-status-report.php:531
@@ -2742,6 +3511,26 @@ msgstr ""
 msgid "Page contains shortcode %s"
 msgstr ""
 
+#: admin/views/html-admin-page-status-report.php:554
+msgid "Theme"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:559
+msgid "Name"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:563
+msgid "Version"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:573
+msgid "Author URL"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:577
+msgid "Child theme"
+msgstr ""
+
 #: admin/views/html-admin-page-status-report.php:579
 #, php-format
 msgid ""
@@ -2750,12 +3539,62 @@ msgid ""
 "target=\"_blank\">How to create a child theme</a>"
 msgstr ""
 
+#: admin/views/html-admin-page-status-report.php:586
+msgid "Parent theme name"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:590
+msgid "Parent theme version"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:600
+msgid "Parent theme author URL"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:609
+msgid "Templates"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:616
+#: admin/views/html-admin-page-status-report.php:645
+msgid "Overrides"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:625
+#, php-format
+msgid "%1$s version %2$s is out of date. The core version is %3$s"
+msgstr ""
+
+#: admin/views/html-admin-page-status-report.php:654
+msgid "Outdated templates"
+msgstr ""
+
 #: admin/views/html-admin-page-status.php:12
 msgid "System Status"
 msgstr ""
 
+#: admin/views/html-admin-settings-import-export-settings.php:3
+msgid "Export Settings"
+msgstr ""
+
+#: admin/views/html-admin-settings-import-export-settings.php:5
+msgid ""
+"Export the plugin settings for this site as a .json file. This allows you to "
+"easily import the configuration into another site."
+msgstr ""
+
 #: admin/views/html-admin-settings-import-export-settings.php:10
 msgid "Export"
+msgstr ""
+
+#: admin/views/html-admin-settings-import-export-settings.php:17
+msgid "Import Settings"
+msgstr ""
+
+#: admin/views/html-admin-settings-import-export-settings.php:19
+msgid ""
+"Import the plugin settings from a .json file. This file can be obtained by "
+"exporting the settings on another site using the form above."
 msgstr ""
 
 #: admin/views/html-admin-settings-import-export-settings.php:27
@@ -2763,8 +3602,40 @@ msgstr ""
 msgid "Import"
 msgstr ""
 
+#: admin/views/html-admin-settings-import-export-users.php:120
+msgid "Export Users Data"
+msgstr ""
+
+#: admin/views/html-admin-settings-import-export-users.php:122
+msgid "Download a CSV of all users data for usersWP."
+msgstr ""
+
+#: admin/views/html-admin-settings-import-export-users.php:126
+msgid "Max entries per csv file:"
+msgstr ""
+
+#: admin/views/html-admin-settings-import-export-users.php:127
+msgid ""
+"The maximum number of entries per csv file (default to 5000, you might want "
+"to lower this to prevent memory issues.)"
+msgstr ""
+
 #: admin/views/html-admin-settings-import-export-users.php:134
 msgid "Export CSV"
+msgstr ""
+
+#: admin/views/html-admin-settings-import-export-users.php:141
+msgid "Import Users"
+msgstr ""
+
+#: admin/views/html-admin-settings-import-export-users.php:143
+msgid ""
+"Import the users data from a .csv file. This file can be obtained by "
+"exporting the data on another site using the form above."
+msgstr ""
+
+#: admin/views/html-admin-settings-import-export-users.php:145
+msgid "Select File"
 msgstr ""
 
 #: admin/views/html-admin-settings-import-export-users.php:349
@@ -2809,6 +3680,27 @@ msgstr ""
 
 #: includes/class-account.php:162
 msgid "<strong>Error</strong>: Super Administrators cannot be deleted."
+msgstr ""
+
+#: includes/class-account.php:195
+msgid "Deleted user information:"
+msgstr ""
+
+#: includes/class-account.php:196 includes/class-forms.php:931
+msgid "First Name:"
+msgstr ""
+
+#: includes/class-account.php:197 includes/class-forms.php:932
+msgid "Last Name:"
+msgstr ""
+
+#: includes/class-account.php:198 includes/class-forms.php:897
+#: includes/class-forms.php:933
+msgid "Username:"
+msgstr ""
+
+#: includes/class-account.php:199 includes/class-forms.php:934
+msgid "Email:"
 msgstr ""
 
 #: includes/class-activator.php:357 includes/class-activator.php:633
@@ -2858,10 +3750,6 @@ msgstr ""
 msgid "From: $%d"
 msgstr ""
 
-#: includes/class-addons.php:172
-msgid "Active"
-msgstr ""
-
 #: includes/class-addons.php:175 includes/class-addons.php:226
 msgid "Activate"
 msgstr ""
@@ -2880,14 +3768,6 @@ msgstr ""
 
 #: includes/class-addons.php:228
 msgid "Deactivate"
-msgstr ""
-
-#: includes/class-addons.php:229
-msgid "Installed"
-msgstr ""
-
-#: includes/class-addons.php:231
-msgid "Installing"
 msgstr ""
 
 #: includes/class-addons.php:232
@@ -2920,7 +3800,7 @@ msgstr ""
 msgid "April"
 msgstr ""
 
-#: includes/class-date.php:154 includes/class-date.php:186
+#: includes/class-date.php:154
 msgid "May"
 msgstr ""
 
@@ -2953,46 +3833,62 @@ msgid "December"
 msgstr ""
 
 #: includes/class-date.php:182
+msgctxt "January abbreviation"
 msgid "Jan"
 msgstr ""
 
 #: includes/class-date.php:183
+msgctxt "February abbreviation"
 msgid "Feb"
 msgstr ""
 
 #: includes/class-date.php:184
+msgctxt "March abbreviation"
 msgid "Mar"
 msgstr ""
 
 #: includes/class-date.php:185
+msgctxt "April abbreviation"
 msgid "Apr"
 msgstr ""
 
+#: includes/class-date.php:186
+msgctxt "May abbreviation"
+msgid "May"
+msgstr ""
+
 #: includes/class-date.php:187
+msgctxt "June abbreviation"
 msgid "Jun"
 msgstr ""
 
 #: includes/class-date.php:188
+msgctxt "July abbreviation"
 msgid "Jul"
 msgstr ""
 
 #: includes/class-date.php:189
+msgctxt "August abbreviation"
 msgid "Aug"
 msgstr ""
 
 #: includes/class-date.php:190
+msgctxt "September abbreviation"
 msgid "Sep"
 msgstr ""
 
 #: includes/class-date.php:191
+msgctxt "October abbreviation"
 msgid "Oct"
 msgstr ""
 
 #: includes/class-date.php:192
+msgctxt "November abbreviation"
 msgid "Nov"
 msgstr ""
 
 #: includes/class-date.php:193
+msgctxt "December abbreviation"
 msgid "Dec"
 msgstr ""
 
@@ -3024,10 +3920,6 @@ msgstr ""
 #: includes/class-files.php:208
 #, php-format
 msgid "Uploaded files need to be one of the following file types: %s"
-msgstr ""
-
-#: includes/class-files.php:380
-msgid "Remove Image"
 msgstr ""
 
 #: includes/class-files.php:389
@@ -3066,12 +3958,13 @@ msgstr ""
 msgid "Invalid image type."
 msgstr ""
 
-#: includes/class-forms.php:297
-msgid "Could not crop the image. Please try again."
+#: includes/class-forms.php:289 includes/class-forms.php:823
+#: includes/class-forms.php:2435
+msgid "Something went wrong. Please contact site admin."
 msgstr ""
 
-#: includes/class-forms.php:414
-msgid "Something went wrong. Please try again."
+#: includes/class-forms.php:297
+msgid "Could not crop the image. Please try again."
 msgstr ""
 
 #: includes/class-forms.php:535
@@ -3088,6 +3981,10 @@ msgid ""
 "<strong>Warning</strong>: It seems like you are using a system generated "
 "password. Please change the password in this page. If this is not a problem "
 "for you, you can remove this warning by <a href=\"%s\">clicking here</a>."
+msgstr ""
+
+#: includes/class-forms.php:575 includes/class-forms.php:2224
+msgid "No spam please!"
 msgstr ""
 
 #: includes/class-forms.php:588 includes/class-forms.php:1172
@@ -3109,10 +4006,6 @@ msgstr ""
 msgid "Sorry, that username is not allowed."
 msgstr ""
 
-#: includes/class-forms.php:823 includes/class-forms.php:2435
-msgid "Something went wrong. Please contact site admin."
-msgstr ""
-
 #: includes/class-forms.php:866 includes/helpers/forms.php:274
 msgid "To activate your account, visit the following address:"
 msgstr ""
@@ -3129,28 +4022,12 @@ msgstr ""
 msgid "Your login Information :"
 msgstr ""
 
-#: includes/class-forms.php:897 includes/class-forms.php:933
-msgid "Username:"
-msgstr ""
-
 #: includes/class-forms.php:898
 msgid "Password:"
 msgstr ""
 
 #: includes/class-forms.php:930
 msgid "User Information :"
-msgstr ""
-
-#: includes/class-forms.php:931
-msgid "First Name:"
-msgstr ""
-
-#: includes/class-forms.php:932
-msgid "Last Name:"
-msgstr ""
-
-#: includes/class-forms.php:934
-msgid "Email:"
 msgstr ""
 
 #: includes/class-forms.php:978
@@ -3188,16 +4065,51 @@ msgstr ""
 msgid "Failed to create a login nonce."
 msgstr ""
 
-#: includes/class-forms.php:1371 includes/class-forms.php:1573
+#: includes/class-forms.php:1363
+msgid ""
+"Please enter the authentication code from your 2FA authentication app below "
+"to login:"
+msgstr ""
+
+#: includes/class-forms.php:1371 includes/class-forms.php:1373
+#: includes/class-forms.php:1573 includes/class-forms.php:1575
 msgid "Authentication Code"
 msgstr ""
 
-#: includes/class-forms.php:1403
+#: includes/class-forms.php:1383 includes/class-forms.php:1419
+#: includes/class-forms.php:1473 includes/class-forms.php:1588
+msgid "Log In"
+msgstr ""
+
+#: includes/class-forms.php:1396
+msgid ""
+"Please enter the 2FA verification code sent to your email address to login:"
+msgstr ""
+
+#: includes/class-forms.php:1403 includes/class-forms.php:1405
 msgid "Verification Code"
+msgstr ""
+
+#: includes/class-forms.php:1429
+msgid "Resend Code"
 msgstr ""
 
 #: includes/class-forms.php:1457
 msgid "Enter backup code"
+msgstr ""
+
+#: includes/class-forms.php:1459
+msgid "Backup Code"
+msgstr ""
+
+#: includes/class-forms.php:1480
+msgid "Or, use a backup code."
+msgstr ""
+
+#: includes/class-forms.php:1565
+msgid ""
+"Please enter the authentication code from your two-factor authentication "
+"app, or a recovery code, to login:"
 msgstr ""
 
 #: includes/class-forms.php:1680 includes/class-forms.php:1693
@@ -3372,6 +4284,10 @@ msgstr ""
 msgid "Privacy settings updated successfully."
 msgstr ""
 
+#: includes/class-import-export.php:115
+msgid "Settings imported successfully!"
+msgstr ""
+
 #: includes/class-import-export.php:154
 #, php-format
 msgid "Please upload a valid .json file. %sGo Back%s"
@@ -3460,10 +4376,6 @@ msgstr ""
 msgid "Row - %s Error: %s"
 msgstr ""
 
-#: includes/class-notices.php:25
-msgid "Heads Up!"
-msgstr ""
-
 #: includes/class-notices.php:26
 msgid "User registration is currently not allowed."
 msgstr ""
@@ -3472,7 +4384,7 @@ msgstr ""
 msgid "Account activated successfully. Please login to continue."
 msgstr ""
 
-#: includes/class-notices.php:63
+#: includes/class-notices.php:63 includes/class-templates.php:1307
 msgid "Resend"
 msgstr ""
 
@@ -3533,18 +4445,22 @@ msgid "Select a Page"
 msgstr ""
 
 #: includes/class-pages.php:324
+msgctxt "page_slug"
 msgid "register"
 msgstr ""
 
 #: includes/class-pages.php:325
+msgctxt "page_slug"
 msgid "login"
 msgstr ""
 
 #: includes/class-pages.php:326
+msgctxt "page_slug"
 msgid "account"
 msgstr ""
 
 #: includes/class-pages.php:327
+msgctxt "page_slug"
 msgid "forgot"
 msgstr ""
 
@@ -3554,6 +4470,7 @@ msgid "Forgot Password?"
 msgstr ""
 
 #: includes/class-pages.php:328
+msgctxt "page_slug"
 msgid "reset"
 msgstr ""
 
@@ -3562,15 +4479,23 @@ msgstr ""
 msgid "Reset Password"
 msgstr ""
 
+#: includes/class-pages.php:329
+msgctxt "page_slug"
+msgid "change"
+msgstr ""
+
 #: includes/class-pages.php:330
+msgctxt "page_slug"
 msgid "profile"
 msgstr ""
 
 #: includes/class-pages.php:331
+msgctxt "page_slug"
 msgid "users"
 msgstr ""
 
 #: includes/class-pages.php:332
+msgctxt "page_slug"
 msgid "user-list-item"
 msgstr ""
 
@@ -3633,10 +4558,12 @@ msgid "Older posts"
 msgstr ""
 
 #: includes/class-profile.php:835
+msgctxt "previous set of posts"
 msgid "Previous"
 msgstr ""
 
 #: includes/class-profile.php:836
+msgctxt "next set of posts"
 msgid "Next"
 msgstr ""
 
@@ -3671,7 +4598,43 @@ msgid "File too big."
 msgstr ""
 
 #: includes/class-status.php:342
+msgctxt "Page setting"
 msgid "Profile Page"
+msgstr ""
+
+#: includes/class-status.php:346
+msgctxt "Page setting"
+msgid "Register Page"
+msgstr ""
+
+#: includes/class-status.php:350
+msgctxt "Page setting"
+msgid "Login Page"
+msgstr ""
+
+#: includes/class-status.php:354
+msgctxt "Page setting"
+msgid "Account Page"
+msgstr ""
+
+#: includes/class-status.php:358
+msgctxt "Page setting"
+msgid "Change Password Page"
+msgstr ""
+
+#: includes/class-status.php:362
+msgctxt "Page setting"
+msgid "Forgot Password Page"
+msgstr ""
+
+#: includes/class-status.php:366
+msgctxt "Page setting"
+msgid "Reset Password Page"
+msgstr ""
+
+#: includes/class-status.php:370
+msgctxt "Page setting"
+msgid "Users List Page"
 msgstr ""
 
 #: includes/class-templates.php:545
@@ -3690,10 +4653,6 @@ msgstr ""
 msgid "Is Public?"
 msgstr ""
 
-#: includes/class-templates.php:1176
-msgid "Tab Name"
-msgstr ""
-
 #: includes/class-templates.php:1215
 msgid " (Default)"
 msgstr ""
@@ -3707,8 +4666,9 @@ msgid "Make the whole profile private"
 msgstr ""
 
 #: includes/class-templates.php:1254 includes/class-user-notifications.php:69
-#: templates/bootstrap/change.php:29 templates/change.php:13
-#: templates/reset.php:17
+#: templates/bootstrap/change.php:29 templates/bootstrap/forgot.php:54
+#: templates/bootstrap/reset.php:33 templates/change.php:13
+#: templates/forgot.php:13 templates/reset.php:17
 msgid "Submit"
 msgstr ""
 
@@ -3717,9 +4677,40 @@ msgstr ""
 msgid "Processed Successfully"
 msgstr ""
 
+#: includes/class-tools.php:793
+msgid "Clear version numbers"
+msgstr ""
+
+#: includes/class-tools.php:794
+msgid "This will force install/upgrade functions to run."
+msgstr ""
+
 #: includes/class-tools.php:797 includes/class-tools.php:816
 #: includes/class-tools.php:835
 msgid "Run"
+msgstr ""
+
+#: includes/class-tools.php:812
+msgid "Fix User Data"
+msgstr ""
+
+#: includes/class-tools.php:813
+msgid "Fixes User Data if you were using the Beta version."
+msgstr ""
+
+#: includes/class-tools.php:831
+msgid "DB text translation"
+msgstr ""
+
+#: includes/class-tools.php:832
+msgid ""
+"This tool will collect any texts stored in the DB and put them in the file "
+"db-language.php so they can then be used to translate them by translations "
+"tools."
+msgstr ""
+
+#: includes/class-tools.php:851
+msgid "Dummy Users for Testing. Password for all dummy users:"
 msgstr ""
 
 #: includes/class-tools.php:858
@@ -4319,7 +5310,10 @@ msgstr ""
 msgid "WP - 2FA"
 msgstr ""
 
-#: includes/helpers/tabs.php:165
+#: includes/helpers/tabs.php:165 templates/bootstrap/dashboard-simple.php:23
+#: templates/bootstrap/dashboard-simple.php:24
+#: templates/bootstrap/dashboard.php:38 templates/dashboard-simple.php:12
+#: templates/dashboard.php:32
 msgid "Logout"
 msgstr ""
 
@@ -4427,6 +5421,7 @@ msgid "No %s found."
 msgstr ""
 
 #: includes/libraries/class-geodirectory-plugin.php:1397
+#: templates/bootstrap/posts-post.php:59
 msgid "View"
 msgstr ""
 
@@ -4494,6 +5489,10 @@ msgstr ""
 msgid "View Comment"
 msgstr ""
 
+#: templates/bootstrap/dashboard-simple.php:6 templates/dashboard-simple.php:6
+msgid "Logged in as "
+msgstr ""
+
 #: templates/bootstrap/dashboard.php:6 templates/dashboard.php:6
 #, php-format
 msgid "Hello, %s"
@@ -4507,14 +5506,56 @@ msgstr ""
 msgid "No items found."
 msgstr ""
 
+#: templates/bootstrap/modal-profile-image-crop.php:16
+#: templates/bootstrap/modal-profile-image.php:15
+#: templates/modal-profile-image-crop.php:19
+#: templates/modal-profile-image.php:19
+msgid "Change your profile photo"
+msgstr ""
+
+#: templates/bootstrap/modal-profile-image-crop.php:18
+#: templates/bootstrap/modal-profile-image.php:18
+#: templates/modal-profile-image-crop.php:21
+#: templates/modal-profile-image.php:21
+msgid "Change your cover photo"
+msgstr ""
+
+#: templates/bootstrap/modal-profile-image-crop.php:80
+#: templates/bootstrap/modal-profile-image.php:101
+#: templates/modal-profile-image-crop.php:43
+#: templates/modal-profile-image.php:46
+msgid "Apply"
+msgstr ""
+
 #: templates/bootstrap/modal-profile-image.php:49
 #, php-format
 msgid "Note: Max upload image size: %s"
 msgstr ""
 
+#: templates/bootstrap/modal-profile-image.php:94
+#: templates/modal-profile-image.php:45
+msgid "Reset to Default"
+msgstr ""
+
+#: templates/bootstrap/no-users-found.php:11 templates/no-users-found.php:12
+msgid "No users were found matching your selection."
+msgstr ""
+
 #: templates/bootstrap/profile-header.php:36
-#: templates/bootstrap/user-cover.php:30 templates/user-cover.php:31
+#: templates/bootstrap/user-cover.php:30 templates/profile-header.php:43
+#: templates/user-cover.php:31
 msgid "User banner image"
+msgstr ""
+
+#: templates/bootstrap/profile-header.php:51
+#: templates/bootstrap/profile-header.php:87
+#: templates/bootstrap/user-avatar.php:46
+msgid "Update Profile Image"
+msgstr ""
+
+#: templates/bootstrap/profile-header.php:72 templates/profile-header.php:70
+#: templates/user-avatar.php:32
+msgid "User avatar"
 msgstr ""
 
 #: templates/bootstrap/reset.php:39 templates/reset.php:20
@@ -4525,8 +5566,31 @@ msgid ""
 "href=\"%s\">visit here</a>."
 msgstr ""
 
+#: templates/bootstrap/search-form.php:10
+#: templates/bootstrap/search-form.php:18
+#: templates/bootstrap/search-form.php:19 templates/search-form.php:10
+#: templates/search-form.php:11
+msgid "Search for users..."
+msgstr ""
+
+#: templates/bootstrap/search-form.php:36 templates/search-form.php:16
+msgid "Search"
+msgstr ""
+
+#: templates/bootstrap/user-cover.php:44
+msgid "Update Cover Image"
+msgstr ""
+
 #: templates/bootstrap/users-actions.php:35
 msgid "Sort By"
+msgstr ""
+
+#: templates/bootstrap/users-actions.php:48
+msgid "Sort Options"
+msgstr ""
+
+#: templates/bootstrap/users-actions.php:97
+msgid "Clear Sort"
 msgstr ""
 
 #: templates/bootstrap/users-actions.php:120
@@ -4540,24 +5604,40 @@ msgstr ""
 msgid "Grid %d"
 msgstr ""
 
-#: templates/modal-profile-image-crop.php:43
-msgid "Apply"
+#: templates/forgot.php:15 templates/register.php:42 templates/reset.php:23
+msgid "Already a member?"
 msgstr ""
 
-#: templates/profile-header.php:70 templates/user-avatar.php:32
-msgid "User avatar"
+#: templates/forgot.php:15 templates/register.php:44 templates/reset.php:23
+msgid "Login here"
 msgstr ""
 
-#: templates/search-form.php:11
-msgid "Search for users..."
+#: templates/forgot.php:17 templates/login.php:30 templates/reset.php:25
+msgid "Not a member?"
 msgstr ""
 
-#: templates/user-avatar.php:39
-msgid "Update"
+#: templates/loop-comments.php:28
+msgid "No comments found"
+msgstr ""
+
+#: templates/modal-profile-image.php:32
+msgid "Upload"
+msgstr ""
+
+#: templates/modal-profile-image.php:33
+msgid "Note: Max upload image size:"
+msgstr ""
+
+#: templates/profile-header.php:54 templates/user-cover.php:42
+msgid "Update Cover Photo"
 msgstr ""
 
 #: templates/users-actions.php:22
 msgid "List View"
+msgstr ""
+
+#: templates/users-actions.php:34
+msgid "Sort By:"
 msgstr ""
 
 #: upgrade.php:31
@@ -4640,6 +5720,10 @@ msgstr ""
 msgid "UWP > Account"
 msgstr ""
 
+#: widgets/account.php:30
+msgid "Displays account form."
+msgstr ""
+
 #: widgets/account.php:34 widgets/authorbox.php:47 widgets/change.php:34
 #: widgets/forgot.php:34 widgets/login.php:38 widgets/profile.php:35
 #: widgets/register.php:50 widgets/reset.php:34 widgets/users.php:34
@@ -4701,8 +5785,16 @@ msgstr ""
 msgid "UWP > Author Box"
 msgstr ""
 
+#: widgets/authorbox.php:31
+msgid "Displays author box."
+msgstr ""
+
 #: widgets/button-group.php:27
 msgid "UWP > Button Group"
+msgstr ""
+
+#: widgets/button-group.php:30
+msgid "Displays a group of buttons from the custom fields."
 msgstr ""
 
 #: widgets/button-group.php:34
@@ -4733,12 +5825,24 @@ msgstr ""
 msgid "UWP > Change"
 msgstr ""
 
+#: widgets/change.php:30
+msgid "Displays change password form."
+msgstr ""
+
 #: widgets/forgot.php:27
 msgid "UWP > Forgot"
 msgstr ""
 
+#: widgets/forgot.php:30
+msgid "Displays forgot password form."
+msgstr ""
+
 #: widgets/login.php:31
 msgid "UWP > Login"
+msgstr ""
+
+#: widgets/login.php:34
+msgid "Displays login form or current logged in user."
 msgstr ""
 
 #: widgets/login.php:39
@@ -4814,6 +5918,12 @@ msgstr ""
 msgid "UWP > Output Location"
 msgstr ""
 
+#: widgets/output-location.php:30
+msgid ""
+"Displays fields which are selected to display in selected output location "
+"from form builder."
+msgstr ""
+
 #: widgets/output-location.php:34
 msgid "Location:"
 msgstr ""
@@ -4830,6 +5940,10 @@ msgstr ""
 msgid "UWP > Profile Actions"
 msgstr ""
 
+#: widgets/profile-actions.php:30
+msgid "Display profile actions."
+msgstr ""
+
 #: widgets/profile-actions.php:34 widgets/profile-tabs.php:35
 #: widgets/user-actions.php:36 widgets/user-post-counts.php:34
 #: widgets/users-search.php:35
@@ -4838,6 +5952,10 @@ msgstr ""
 
 #: widgets/profile-header.php:27
 msgid "UWP > Profile Header"
+msgstr ""
+
+#: widgets/profile-header.php:31
+msgid "Displays user profile header."
 msgstr ""
 
 #: widgets/profile-header.php:35
@@ -4877,6 +5995,10 @@ msgstr ""
 
 #: widgets/profile-section.php:28
 msgid "UWP > Profile Section"
+msgstr ""
+
+#: widgets/profile-section.php:32
+msgid "Display section to contain other elements."
 msgstr ""
 
 #: widgets/profile-section.php:36
@@ -4930,6 +6052,12 @@ msgstr ""
 msgid "UWP > Profile Social"
 msgstr ""
 
+#: widgets/profile-social.php:30
+msgid ""
+"Displays fields which are selected to display in social location from form "
+"builder."
+msgstr ""
+
 #: widgets/profile-social.php:34
 msgid "Exclude Fields"
 msgstr ""
@@ -4942,6 +6070,10 @@ msgstr ""
 
 #: widgets/profile-tabs.php:27
 msgid "UWP > Profile Tabs"
+msgstr ""
+
+#: widgets/profile-tabs.php:31
+msgid "Displays profile tabs."
 msgstr ""
 
 #: widgets/profile-tabs.php:43
@@ -4994,8 +6126,16 @@ msgstr ""
 msgid "UWP > Profile"
 msgstr ""
 
+#: widgets/profile.php:31
+msgid "Displays user profile."
+msgstr ""
+
 #: widgets/register.php:26
 msgid "UWP > Register"
+msgstr ""
+
+#: widgets/register.php:29
+msgid "Displays register form."
 msgstr ""
 
 #: widgets/register.php:34
@@ -5022,12 +6162,24 @@ msgstr ""
 msgid "UWP > Reset"
 msgstr ""
 
+#: widgets/reset.php:30
+msgid "Displays reset password form."
+msgstr ""
+
 #: widgets/user-actions.php:27
 msgid "UWP > User Actions"
 msgstr ""
 
+#: widgets/user-actions.php:32
+msgid "Display user actions."
+msgstr ""
+
 #: widgets/user-avatar.php:27
 msgid "UWP > User Avatar"
+msgstr ""
+
+#: widgets/user-avatar.php:31
+msgid "Displays user avatar image for user."
 msgstr ""
 
 #: widgets/user-avatar.php:35
@@ -5063,6 +6215,10 @@ msgstr ""
 
 #: widgets/user-badge.php:22
 msgid "UWP > User Badge"
+msgstr ""
+
+#: widgets/user-badge.php:26
+msgid "Displays the user badge."
 msgstr ""
 
 #: widgets/user-badge.php:43 widgets/user-badge.php:44
@@ -5326,6 +6482,10 @@ msgstr ""
 msgid "UWP > User Cover Image"
 msgstr ""
 
+#: widgets/user-cover.php:32
+msgid "Displays user cover image for user."
+msgstr ""
+
 #: widgets/user-cover.php:37
 msgid "Link cover image to user's profile page."
 msgstr ""
@@ -5340,6 +6500,10 @@ msgstr ""
 
 #: widgets/user-meta.php:27
 msgid "UWP > User Meta"
+msgstr ""
+
+#: widgets/user-meta.php:31
+msgid "Displays user meta."
 msgstr ""
 
 #: widgets/user-meta.php:35
@@ -5366,10 +6530,6 @@ msgstr ""
 msgid "Label + Value"
 msgstr ""
 
-#: widgets/user-meta.php:59
-msgid "Label"
-msgstr ""
-
 #: widgets/user-meta.php:60
 msgid "Value"
 msgstr ""
@@ -5386,8 +6546,16 @@ msgstr ""
 msgid "UWP > User Post Counts"
 msgstr ""
 
+#: widgets/user-post-counts.php:30
+msgid "Display user post, comments and other custom post type counts."
+msgstr ""
+
 #: widgets/user-title.php:27
 msgid "UWP > User Title"
+msgstr ""
+
+#: widgets/user-title.php:31
+msgid "Displays user name."
 msgstr ""
 
 #: widgets/user-title.php:35
@@ -5402,12 +6570,24 @@ msgstr ""
 msgid "UWP > Users Item"
 msgstr ""
 
+#: widgets/users-item.php:32
+msgid "Template for displaying a single user item inside the users loop."
+msgstr ""
+
 #: widgets/users-loop-actions.php:27
 msgid "UWP > User Loop Action"
 msgstr ""
 
+#: widgets/users-loop-actions.php:30
+msgid "Displays user loop actions."
+msgstr ""
+
 #: widgets/users-loop.php:26
 msgid "UWP > Users Loop"
+msgstr ""
+
+#: widgets/users-loop.php:30
+msgid "Displays users loop."
 msgstr ""
 
 #: widgets/users-loop.php:34 widgets/users.php:42
@@ -5424,6 +6604,14 @@ msgstr ""
 msgid "UWP > Users Search Form"
 msgstr ""
 
+#: widgets/users-search.php:31
+msgid "Displays users search form."
+msgstr ""
+
 #: widgets/users.php:27
 msgid "UWP > Users"
+msgstr ""
+
+#: widgets/users.php:30
+msgid "Displays users list."
 msgstr ""
