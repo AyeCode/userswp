@@ -433,7 +433,7 @@ class UsersWP_Admin_Setup_Wizard {
 								?>
                                 <option value="<?php echo esc_attr( $menu_slug ); ?>" <?php selected( $selected, true ); ?>>
 									<?php esc_html_e( 'Create new menu in:', 'userswp' );
-									echo ' ' . esc_html__( $menu_name );
+									echo ' ' . esc_html( $menu_name );
 									if ( $selected ) {
 										echo ' ' . esc_html__( '( Auto detected )', 'userswp' );
 									} ?>
