@@ -164,6 +164,7 @@ Yes, you can customize it with Elementor, but also with Gutenberg, Divi, Beaver 
 = 1.2.85 - TBD =
 * Some variables were passed through translation functions - FIXED
 * Some strings missing from the language file - FIXED
+* User export staging file used a predictable public filename - FIXED/SECURITY
 
 = 1.2.84 - 2026-11-25 =
 * Stored DOM-based XSS via editor type account field on members directory - FIXED/SECURITY
