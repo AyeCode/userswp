@@ -80,6 +80,7 @@ class UsersWP_Import_Export {
         add_action( 'admin_init', array($this, 'process_settings_export') );
         add_action( 'admin_init', array($this, 'process_settings_import') );
         add_action( 'wp_ajax_uwp_ajax_export_users', array( $this, 'process_users_export' ) );
+        add_action( 'uwp_delete_export_temp_file', array( $this, 'delete_export_temp_file' ) );
         add_action( 'wp_ajax_uwp_ajax_import_users', array( $this, 'process_users_import' ) );
         add_action( 'wp_ajax_uwp_ie_upload_file', array( $this, 'ie_upload_file' ) );
         add_action( 'admin_notices', array($this, 'ie_admin_notice') );
@@ -97,7 +98,7 @@ class UsersWP_Import_Export {
 	 * @return      string
      *
 	 */
-    public function export_location( $relative = false ) {
+    public static function export_location( $relative = false ) {
         $upload_dir         = wp_upload_dir();
         $export_location    = $relative ? trailingslashit( $upload_dir['baseurl'] ) . 'cache' : trailingslashit( $upload_dir['basedir'] ) . 'cache';
         $export_location    = apply_filters( 'uwp_export_location', $export_location, $relative );
@@ -211,6 +212,9 @@ class UsersWP_Import_Export {
                     $this->wp_filesystem->move( $this->file, $new_file, true );
                 }
 
+                delete_transient( 'uwp_export_users_temp_' . get_current_user_id() );
+                wp_clear_scheduled_hook( 'uwp_delete_export_temp_file', array( $this->filename ) );
+
                 if ( file_exists( $new_file ) ) {
                     $response['data']['file'] = array( 'u' => $this->export_url . $new_filename, 's' => size_format( filesize( $new_file ), 2 ) );
                 }
@@ -237,13 +241,66 @@ class UsersWP_Import_Export {
     public function set_export_params( $request ) {
         $this->empty    = false;
         $this->step     = !empty( $request['step'] ) ? absint( $request['step'] ) : 1;
-        $this->filename = 'uwp-users-export-temp.csv';
+        $this->filename = $this->get_export_temp_filename( 1 === $this->step );
         $this->file     = $this->export_dir . $this->filename;
         $chunk_per_page = !empty( $request['uwp_ie_chunk_size'] ) ? absint( $request['uwp_ie_chunk_size'] ) : 0;
         $this->per_page = $chunk_per_page < 50 || $chunk_per_page > 100000 ? 5000 : $chunk_per_page;
 
         do_action( 'uwp_export_users_set_params', $request );
     }
+
+	/**
+	 * Returns the staging filename for the current user's export.
+	 *
+	 * Each export gets a random name on its first step, kept until the export finishes.
+	 *
+	 * @param bool $new Whether a new export is starting.
+	 *
+	 * @return string
+	 */
+	private function get_export_temp_filename( $new = false ) {
+		$transient = 'uwp_export_users_temp_' . get_current_user_id();
+		$filename  = $new ? false : get_transient( $transient );
+
+		if ( ! $filename ) {
+			$filename = 'uwp-users-export-temp-' . wp_generate_password( 32, false ) . '.csv';
+
+			set_transient( $transient, $filename, DAY_IN_SECONDS );
+			wp_schedule_single_event( time() + DAY_IN_SECONDS, 'uwp_delete_export_temp_file', array( $filename ) );
+		}
+
+		return $filename;
+	}
+
+	/**
+	 * Deletes an abandoned export staging file.
+	 *
+	 * @param string $filename Staging filename.
+	 */
+	public function delete_export_temp_file( $filename ) {
+		$filename = basename( $filename );
+
+		if ( 0 === strpos( $filename, 'uwp-users-export-temp-' ) ) {
+			wp_delete_file( $this->export_dir . $filename );
+		}
+	}
+
+	/**
+	 * Deletes the legacy fixed-name staging file and staging files older than a day.
+	 *
+	 * Fallback for sites where the scheduled cleanup never runs.
+	 */
+	public static function cleanup_export_temp_files() {
+		$export_dir = self::export_location();
+
+		wp_delete_file( $export_dir . 'uwp-users-export-temp.csv' );
+
+		foreach ( (array) glob( $export_dir . 'uwp-users-export-temp-*.csv' ) as $file ) {
+			if ( is_file( $file ) && filemtime( $file ) < time() - DAY_IN_SECONDS ) {
+				wp_delete_file( $file );
+			}
+		}
+	}
 
 	/**
 	 * Returns export file location
@@ -296,7 +353,8 @@ class UsersWP_Import_Export {
 	 */
     public function process_export_step() {
         if ( $this->step < 2 ) {
-            @unlink( $this->file );
+            self::cleanup_export_temp_files();
+            wp_delete_file( $this->file );
             $this->print_columns();
         }
 

@@ -809,6 +809,10 @@ class UsersWP_Activator {
 
         if ( $uwp_db_version != USERSWP_VERSION ) {
             self::activate( is_plugin_active_for_network( 'userswp/userswp.php' ) );
+
+            if ( class_exists( 'UsersWP_Import_Export' ) ) {
+                UsersWP_Import_Export::cleanup_export_temp_files();
+            }
 	        $settings = get_option( 'uwp_settings', array() );
 	        $needs_update = false;
 	        if ( isset( $settings['design_style'] ) && 'bootstrap' == $settings['design_style'] ) {
