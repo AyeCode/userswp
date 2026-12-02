@@ -165,6 +165,7 @@ Yes, you can customize it with Elementor, but also with Gutenberg, Divi, Beaver 
 * Some variables were passed through translation functions - FIXED
 * Some strings missing from the language file - FIXED
 * User export staging file used a predictable public filename - FIXED/SECURITY
+* Update AUI 0.2.60 - CHANGED
 
 = 1.2.84 - 2026-11-25 =
 * Stored DOM-based XSS via editor type account field on members directory - FIXED/SECURITY
