@@ -35,7 +35,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		 *
 		 * @var string
 		 */
-		public $version = '0.2.59';
+		public $version = '0.2.60';
 
 		/**
 		 * Class textdomain.
@@ -3048,30 +3048,25 @@ $custom_css .= "
                             }
                             switch (field_type) {
                                 case 'multiselect':
-                                    var found = false;
-                                    for (var key in avalues) {
-                                        var svalue = jQuery.isNumeric(avalues[key]) ? avalues[key] : (avalues[key]).trim();
-                                        if (!found && current_value && ((!Array.isArray(current_value) && current_value.indexOf(svalue) >= 0) || (Array.isArray(current_value) && aui_cf_field_in_array(svalue, current_value)))) {
-                                            found = true;
-                                        }
-                                    }
-                    
-                                    if (found) {
-                                        $keys[condition.key][index] = true;
+                                    if ($el.is(':checkbox')) {
+                                        /* Multiselect displayed as checkboxes: match against individual checked values. */
+                                        $keys[condition.key][index] = aui_cf_field_has_value(aui_cf_field_get_checked_values($el), avalues, true);
+                                    } else if (Array.isArray(current_value)) {
+                                        $keys[condition.key][index] = aui_cf_field_has_value(current_value, avalues, false);
                                     } else {
-                                        $keys[condition.key][index] = false;
+                                        $keys[condition.key][index] = aui_cf_field_has_value(current_value, avalues, true);
                                     }
                                     break;
                                 case 'checkbox':
-                                    if (current_value && ((!Array.isArray(current_value) && current_value.indexOf(condition.value) >= 0) || (Array.isArray(current_value) && aui_cf_field_in_array(condition.value, current_value)))) {
-                                        $keys[condition.key][index] = true;
-                                    } else {
-                                        $keys[condition.key][index] = false;
-                                    }
+                                    /* Match against individual checked values. */
+                                    $keys[condition.key][index] = aui_cf_field_has_value($el.is(':checkbox') ? aui_cf_field_get_checked_values($el) : current_value, avalues, true);
                                     break;
                                 default:
                                     if (typeof $keys[condition.key][index] === 'undefined') {
-                                        if (current_value && current_value.indexOf(condition.value) >= 0 && aui_cf_field_in_array(current_value, $keys_values[condition.key], false, true)) {
+                                        if ((field_type === 'select' || field_type === 'radio') && jQuery.isNumeric(condition.value)) {
+                                            /* Single choice fields (e.g. category select/radio): numeric values (IDs) must match as a whole. */
+                                            $keys[condition.key][index] = aui_cf_field_has_value(current_value, [condition.value], false);
+                                        } else if (current_value && current_value.indexOf(condition.value) >= 0 && aui_cf_field_in_array(current_value, $keys_values[condition.key], false, true)) {
                                             $keys[condition.key][index] = true;
                                         } else {
                                             $keys[condition.key][index] = false;
@@ -3138,6 +3133,62 @@ $custom_css .= "
                     }
 
                     return current_value;
+                }
+
+                /**
+                 * Get the individual checked values of a checkbox field.
+                 */
+                function aui_cf_field_get_checked_values($el) {
+                    var values = [];
+
+                    $el.parents('[data-rule-key]').find('input:checked').not('[data-ignore-rule]').each(function() {
+                        values.push(jQuery(this).val());
+                    });
+
+                    return values;
+                }
+
+                /**
+                 * Check whether field value(s) contain any of the condition values.
+                 */
+                function aui_cf_field_has_value(values, find, partial) {
+                    var i, j, svalue, cvalue;
+
+                    if (values === null || typeof values === 'undefined' || values === '') {
+                        return false;
+                    }
+
+                    if (!Array.isArray(values)) {
+                        values = [values];
+                    }
+
+                    if (!Array.isArray(find)) {
+                        find = [find];
+                    }
+
+                    for (i = 0; i < find.length; i++) {
+                        svalue = (find[i] === null || typeof find[i] === 'undefined') ? '' : String(find[i]).trim();
+                        if (svalue === '') {
+                            continue;
+                        }
+
+                        for (j = 0; j < values.length; j++) {
+                            cvalue = (values[j] === null || typeof values[j] === 'undefined') ? '' : String(values[j]).trim();
+                            if (cvalue === '') {
+                                continue;
+                            }
+
+                            if (cvalue === svalue || (jQuery.isNumeric(svalue) && jQuery.isNumeric(cvalue) && parseFloat(svalue) === parseFloat(cvalue))) {
+                                return true;
+                            }
+
+                            if (partial && !jQuery.isNumeric(svalue) && cvalue.indexOf(svalue) >= 0) {
+                                return true;
+                            }
+                        }
+                    }
+
+                    return false;
                 }
 
                 /**
