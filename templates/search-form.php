@@ -11,7 +11,7 @@
             <input type="search" name="uwps" class="form-control form-control-sm " id="uwp-search-input" value="<?php echo esc_attr( $keyword ); ?>" placeholder="<?php esc_attr_e('Search for users...', 'userswp'); ?>">
         </div>
 		<?php if(!empty($_GET['uwp_sort_by'])) { ?>
-            <input type="hidden" name="uwp_sort_by" value="<?php esc_attr_e($_GET['uwp_sort_by']); ?>">
+            <input type="hidden" name="uwp_sort_by" value="<?php echo esc_attr( sanitize_text_field( wp_unslash( $_GET['uwp_sort_by'] ) ) ); ?>">
 		<?php } ?>
         <button type="submit" class="btn btn-sm btn-outline-primary mb-2 uwp-search-submit"><?php esc_html_e('Search', 'userswp'); ?></button>
     </form>

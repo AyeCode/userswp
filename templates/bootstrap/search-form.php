@@ -25,7 +25,7 @@ if ( isset( $_GET['uwps'] ) && $_GET['uwps'] != '' ) {
 		echo aui()->input( array( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			'type'  => 'hidden',
 			'name'  => 'uwp_sort_by',
-			'value' => esc_attr__( $_GET['uwp_sort_by'] ),
+			'value' => esc_attr( sanitize_text_field( wp_unslash( $_GET['uwp_sort_by'] ) ) ),
 		) );
 	}
 
