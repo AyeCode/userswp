@@ -1,7 +1,66 @@
 <?php
+// Loaded through Composer's "files" autoload, so it is also included outside WordPress (composer scripts, test
+// bootstraps): return, not exit.
 if ( ! defined( 'ABSPATH' ) ) {
-	exit;
+	return;
 }
+
+/**
+ * Update guard version negotiation. Every copy of this package registers its version when the file is included,
+ * and the newest copy loads and starts the guard at plugins_loaded, on every request (cron runs auto updates). A copy
+ * included after plugins_loaded can no longer take over: if an older copy already started, that one serves the
+ * request. Equal versions: the first copy included wins. The guard and the AyeCode_Connect_Helper class may come from
+ * different copies; the guard only relies on the helper's constructor and its ajax action.
+ *
+ * call_user_func() and not ( function () {} )(): the package supports PHP 5.6, which cannot parse the second, and this
+ * file is included on every request.
+ */
+call_user_func( function () {
+	global $ayecode_update_guard_version, $ayecode_update_guard_file_key;
+
+	// Keep in step with AyeCode_Connect_Helper::$version and composer.json: a release that bumps those but not this
+	// loses the negotiation to an older copy, and its guard code never runs.
+	$this_version = '1.0.6';
+	$this_key     = md5( __FILE__ );
+	$guard_file   = dirname( __FILE__ ) . '/class-ayecode-update-guard.php';
+
+	// A copy without the guard (an old single file copy, or a build that dropped it) must not claim the role: it would
+	// mark the guard as started and start nothing.
+	if ( ! file_exists( $guard_file ) ) {
+		return;
+	}
+
+	$boot = function () use ( $guard_file ) {
+		include_once $guard_file;
+		AyeCode_Update_Guard::instance();
+	};
+
+	if ( empty( $ayecode_update_guard_version ) || version_compare( $this_version, $ayecode_update_guard_version, '>' ) ) {
+		$ayecode_update_guard_version  = $this_version;
+		$ayecode_update_guard_file_key = $this_key;
+	}
+
+	if ( did_action( 'plugins_loaded' ) && ! did_action( 'ayecode_update_guard_booted' ) ) {
+		// Loaded after plugins_loaded: no time to negotiate, so the newest copy seen so far starts.
+		if ( $ayecode_update_guard_file_key === $this_key ) {
+			do_action( 'ayecode_update_guard_booted' );
+			$boot();
+		}
+		return;
+	}
+
+	if ( did_action( 'plugins_loaded' ) ) {
+		return; // Too late to boot, and a guard is already running.
+	}
+
+	add_action( 'plugins_loaded', function () use ( $this_key, $boot ) {
+		global $ayecode_update_guard_file_key;
+		if ( $ayecode_update_guard_file_key === $this_key && ! did_action( 'ayecode_update_guard_booted' ) ) {
+			do_action( 'ayecode_update_guard_booted' );
+			$boot();
+		}
+	}, 1 );
+} );
 
 if ( ! class_exists( "AyeCode_Connect_Helper" ) ) {
 	/**
@@ -12,7 +71,7 @@ if ( ! class_exists( "AyeCode_Connect_Helper" ) ) {
 	class AyeCode_Connect_Helper {
 
 		// Hold the version number
-		var $version = "1.0.5";
+		var $version = "1.0.6";
 
 		// Hold the default strings.
 		var $strings = array();
@@ -227,7 +286,8 @@ if ( ! class_exists( "AyeCode_Connect_Helper" ) ) {
 				$redirect    = $client->build_connect_url( $redirect_to );
 				wp_send_json_success( array( 'connect_url' => $redirect ) );
 			} else {
-				wp_send_json_error( $this->strings['error_localhost'] );
+				// The localhost case is refused earlier; here the install itself failed.
+				wp_send_json_error( $this->strings['error'] );
 			}
 			wp_die();
 		}

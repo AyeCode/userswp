@@ -1,3 +1,11 @@
+= 1.0.6 - 2026-12-09 =
+* Connect install: a failed install no longer says the site is a localhost - FIXED
+* Update guard: the newest copy of this package starts on every request, not only on our plugins' admin pages - ADDED
+* Update guard: never auto update GeoDirectory, UsersWP, Invoicing or BlockStrap from version 2 to version 3 - ADDED
+* Update guard: major update warning on the Plugins screen for a version 3 offer - ADDED
+* Update guard: "Version 3 is available" admin notice with a backup tick box, bulk update and AyeCode Connect install option - ADDED
+* Update guard: the Plugins screen says why the auto-update toggle is held while a version 3 offer is pending - ADDED
+
 = 1.0.5 - 2026-01-20 =
 * Extra sanitization for AyeCode Connect plugin install request - FIXED/SECURITY
 
