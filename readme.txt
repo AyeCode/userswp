@@ -161,7 +161,7 @@ Yes, you can customize it with Elementor, but also with Gutenberg, Divi, Beaver 
 
 == Changelog ==
 
-= 1.2.86 - TBD =
+= 1.2.86 - 2026-12-09 =
 * Search keyword was escaped twice in the search form - FIXED
 * Update AUI 0.2.61 and AyeCode Connect Helper 1.0.6 - UPDATED
 
