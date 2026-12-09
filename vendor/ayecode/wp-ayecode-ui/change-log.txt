@@ -1,3 +1,6 @@
+= 0.2.61 - 2026-12-09 =
+* Escape carousel data attributes to prevent stored XSS - FIXED/SECURITY
+
 = 0.2.60 - 2026-12-02 =
 * Conditional fields "contains" condition not working with checkbox display type - FIXED
 
