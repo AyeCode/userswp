@@ -162,6 +162,7 @@ Yes, you can customize it with Elementor, but also with Gutenberg, Divi, Beaver 
 == Changelog ==
 
 = 1.2.86 - TBD =
+* Search keyword was escaped twice in the search form - FIXED
 * Update AUI 0.2.61 - UPDATED
 
 = 1.2.85 - 2026-12-02 =
