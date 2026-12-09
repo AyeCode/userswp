@@ -505,16 +505,15 @@
                 jQuery($carousel).find('.carousel-inner').removeClass('aui-multiple-items').html(jQuery($carousel).find('.carousel-inner-original').html());
                 jQuery($carousel).find(".carousel-indicators li").removeClass("d-none");
             }
-
         }else{
             // new items
-            var $md_count = jQuery($carousel).data('limit_show');
+            var $md_count = parseInt(jQuery($carousel).data('limit_show'));
+            if (isNaN($md_count) || $md_count < 1) { $md_count = 1; }
             var $new_items = '';
             var $new_items_count = 0;
             var $new_item_count = 0;
             var $closed = true;
             Object.keys($items).forEach(function(key,index) {
-
                 // close
                 if(index != 0 && Number.isInteger(index/$md_count) ){
                     $new_items += '</div></div>';
@@ -533,8 +532,6 @@
                 // content
                 $new_items += '<div class="col pr-1 pl-0">'+$items[index]+'</div>';
                 $new_item_count++;
-
-
             });
 
             // close if not closed in the loop
