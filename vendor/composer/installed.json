@@ -2,17 +2,17 @@
     "packages": [
         {
             "name": "ayecode/ayecode-connect-helper",
-            "version": "1.0.5",
-            "version_normalized": "1.0.5.0",
+            "version": "1.0.6",
+            "version_normalized": "1.0.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/AyeCode/ayecode-connect-helper.git",
-                "reference": "e778b5e3a3b8e7550ef8e82ed45550b593af683d"
+                "reference": "ecab55bf4fd0acb5dfc31e33fd12f03674a096f3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/AyeCode/ayecode-connect-helper/zipball/e778b5e3a3b8e7550ef8e82ed45550b593af683d",
-                "reference": "e778b5e3a3b8e7550ef8e82ed45550b593af683d",
+                "url": "https://api.github.com/repos/AyeCode/ayecode-connect-helper/zipball/ecab55bf4fd0acb5dfc31e33fd12f03674a096f3",
+                "reference": "ecab55bf4fd0acb5dfc31e33fd12f03674a096f3",
                 "shasum": ""
             },
             "require": {
@@ -24,11 +24,11 @@
                 "squizlabs/php_codesniffer": "^3.2",
                 "wp-coding-standards/wpcs": "*"
             },
-            "time": "2026-01-20T12:50:52+00:00",
+            "time": "2026-12-09T12:08:04+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
-                "classmap": [
+                "files": [
                     "ayecode-connect-helper.php"
                 ]
             },
@@ -53,7 +53,7 @@
             ],
             "support": {
                 "issues": "https://github.com/AyeCode/ayecode-connect-helper/issues",
-                "source": "https://github.com/AyeCode/ayecode-connect-helper/tree/1.0.5"
+                "source": "https://github.com/AyeCode/ayecode-connect-helper/tree/1.0.6"
             },
             "install-path": "../ayecode/ayecode-connect-helper"
         },

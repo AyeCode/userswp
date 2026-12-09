@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: UsersWP 1.2.85\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 13:19+0530\n"
-"PO-Revision-Date: 2026-12-02 19:23+0530\n"
+"POT-Creation-Date: 2026-12-02 19:23+0530\n"
+"PO-Revision-Date: 2026-12-02 19:27+0530\n"
 "Last-Translator: \n"
 "Language-Team: AyeCode Ltd <contact@ayecode.io>\n"
 "Language: en_US\n"
@@ -2062,7 +2062,7 @@ msgstr ""
 #: admin/settings/class-uwp-settings-general.php:71
 #: admin/settings/class-uwp-settings-general.php:147
 #: admin/settings/class-uwp-settings-general.php:277
-#: includes/class-emails.php:299 includes/class-forms.php:5223
+#: includes/class-emails.php:299 includes/class-forms.php:5225
 #: includes/class-pages.php:325 templates/bootstrap/forgot.php:66
 #: templates/bootstrap/login.php:11 templates/bootstrap/login.php:16
 #: templates/bootstrap/register.php:75 templates/bootstrap/reset.php:49
@@ -3725,7 +3725,7 @@ msgid "New Password"
 msgstr ""
 
 #: includes/class-activator.php:530 includes/class-activator.php:572
-#: includes/class-forms.php:4957
+#: includes/class-forms.php:4959
 msgid "Confirm Password"
 msgstr ""
 
@@ -4272,106 +4272,106 @@ msgstr ""
 msgid "I accept the %1$s %2$s %3$s."
 msgstr ""
 
-#: includes/class-forms.php:4873
+#: includes/class-forms.php:4875
 msgid "Site Default"
 msgstr ""
 
-#: includes/class-forms.php:5045
+#: includes/class-forms.php:5047
 msgid "Confirm Email"
 msgstr ""
 
-#: includes/class-forms.php:5200
+#: includes/class-forms.php:5202
 msgid "Privacy settings updated successfully."
 msgstr ""
 
-#: includes/class-import-export.php:115
+#: includes/class-import-export.php:116
 msgid "Settings imported successfully!"
 msgstr ""
 
-#: includes/class-import-export.php:154
+#: includes/class-import-export.php:155
 #, php-format
 msgid "Please upload a valid .json file. %sGo Back%s"
 msgstr ""
 
-#: includes/class-import-export.php:158
+#: includes/class-import-export.php:159
 #, php-format
 msgid "Please upload a file to import. %sGo Back%s"
 msgstr ""
 
-#: includes/class-import-export.php:173
+#: includes/class-import-export.php:174
 msgid "Invalid export request found."
 msgstr ""
 
-#: includes/class-import-export.php:185 includes/class-import-export.php:547
+#: includes/class-import-export.php:186 includes/class-import-export.php:605
 #: includes/class-profile.php:1528
 msgid "Security check failed."
 msgstr ""
 
-#: includes/class-import-export.php:190 includes/class-import-export.php:263
+#: includes/class-import-export.php:191 includes/class-import-export.php:320
 msgid "Filesystem ERROR: "
 msgstr ""
 
-#: includes/class-import-export.php:222
+#: includes/class-import-export.php:226
 msgid "No data found for export."
 msgstr ""
 
-#: includes/class-import-export.php:259
+#: includes/class-import-export.php:316
 msgid "Filesystem ERROR: Could not access filesystem."
 msgstr ""
 
-#: includes/class-import-export.php:273
+#: includes/class-import-export.php:330
 #, php-format
 msgid ""
 "Filesystem ERROR: Export location %s is not writable, check your file "
 "permissions."
 msgstr ""
 
-#: includes/class-import-export.php:277
+#: includes/class-import-export.php:334
 #, php-format
 msgid ""
 "Filesystem ERROR: Could not create directory %s. This is usually due to "
 "inconsistent file permissions."
 msgstr ""
 
-#: includes/class-import-export.php:499
+#: includes/class-import-export.php:557
 msgid "Permission denied."
 msgstr ""
 
-#: includes/class-import-export.php:535
+#: includes/class-import-export.php:593
 msgid "Invalid import request found."
 msgstr ""
 
-#: includes/class-import-export.php:560
+#: includes/class-import-export.php:618
 msgid "Invalid file type, please upload .csv file."
 msgstr ""
 
-#: includes/class-import-export.php:584
+#: includes/class-import-export.php:642
 msgid "Total "
 msgstr ""
 
-#: includes/class-import-export.php:594
+#: includes/class-import-export.php:652
 msgid "Users import completed."
 msgstr ""
 
-#: includes/class-import-export.php:601
+#: includes/class-import-export.php:659
 msgid "No valid data found for import."
 msgstr ""
 
-#: includes/class-import-export.php:618
+#: includes/class-import-export.php:676
 msgid "No csv file found."
 msgstr ""
 
-#: includes/class-import-export.php:630
+#: includes/class-import-export.php:688
 #, php-format
 msgid "Row - %s Error: Skipped due to invalid/no data."
 msgstr ""
 
-#: includes/class-import-export.php:691
+#: includes/class-import-export.php:749
 #, php-format
 msgid "Row - %s Error: User could not be created."
 msgstr ""
 
-#: includes/class-import-export.php:720
+#: includes/class-import-export.php:778
 #, php-format
 msgid "Row - %s Error: %s"
 msgstr ""
