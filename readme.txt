@@ -161,6 +161,9 @@ Yes, you can customize it with Elementor, but also with Gutenberg, Divi, Beaver 
 
 == Changelog ==
 
+= 1.2.86 - TBD =
+* Search keyword was escaped twice in the search form - FIXED
+
 = 1.2.85 - 2026-12-02 =
 * Some variables were passed through translation functions - FIXED
 * Some strings missing from the language file - FIXED

@@ -1,8 +1,9 @@
 <div class="uwp-user-search" id="uwp_user_search">
 	<?php
-	$keyword = "";
-	if (isset($_GET['uwps']) && $_GET['uwps'] != '') {
-		$keyword = esc_attr( apply_filters( 'get_search_query', $_GET['uwps']) );
+	$keyword = '';
+	if ( ! empty( $_GET['uwps'] ) && is_string( $_GET['uwps'] ) ) {
+		// Escaped once at output below.
+		$keyword = (string) apply_filters( 'get_search_query', sanitize_text_field( wp_unslash( $_GET['uwps'] ) ) );
 	}
 	?>
     <form method="get" class="uwp-user-search-form form-inline" action="<?php echo esc_attr( uwp_get_users_page_url() ); ?>">
