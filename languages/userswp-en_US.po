@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: UsersWP 1.2.85\n"
+"Project-Id-Version: UsersWP 1.2.86\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 19:23+0530\n"
-"PO-Revision-Date: 2026-12-02 19:27+0530\n"
+"POT-Creation-Date: 2026-12-09 18:48+0530\n"
+"PO-Revision-Date: 2026-12-09 18:48+0530\n"
 "Last-Translator: \n"
 "Language-Team: AyeCode Ltd <contact@ayecode.io>\n"
 "Language: en_US\n"
@@ -5566,14 +5566,14 @@ msgid ""
 "href=\"%s\">visit here</a>."
 msgstr ""
 
-#: templates/bootstrap/search-form.php:10
-#: templates/bootstrap/search-form.php:18
-#: templates/bootstrap/search-form.php:19 templates/search-form.php:10
-#: templates/search-form.php:11
+#: templates/bootstrap/search-form.php:11
+#: templates/bootstrap/search-form.php:19
+#: templates/bootstrap/search-form.php:20 templates/search-form.php:11
+#: templates/search-form.php:12
 msgid "Search for users..."
 msgstr ""
 
-#: templates/bootstrap/search-form.php:36 templates/search-form.php:16
+#: templates/bootstrap/search-form.php:37 templates/search-form.php:17
 msgid "Search"
 msgstr ""
 
