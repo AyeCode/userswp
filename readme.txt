@@ -161,6 +161,9 @@ Yes, you can customize it with Elementor, but also with Gutenberg, Divi, Beaver 
 
 == Changelog ==
 
+= 1.2.87 - TBD =
+* WP 2FA login form could skip the code check for some 2FA methods, such as passkeys, reported by Aaron - WellKnown - FIXED/SECURITY
+
 = 1.2.86 - 2026-12-09 =
 * Search keyword was escaped twice in the search form - FIXED
 * Update AUI 0.2.61 and AyeCode Connect Helper 1.0.6 - UPDATED

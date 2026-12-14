@@ -1429,7 +1429,12 @@ class UsersWP_Forms {
 						'content' => esc_html__( 'Resend Code', 'userswp' ),
                         )
                     );
-
+				} else {
+					// This form cannot verify this method (e.g. passkeys): WP 2FA verifies it on the standard login page.
+					?>
+					<p><?php esc_html_e( 'Your account uses a two-factor method that is not supported by this form.', 'userswp' ); ?></p>
+					<p><a href="<?php echo esc_url( wp_login_url() ); ?>" class="btn btn-primary btn-block"><?php esc_html_e( 'Log in on the standard login page', 'userswp' ); ?></a></p>
+					<?php
 				}
 				?>
 			</form>
@@ -1613,6 +1618,77 @@ class UsersWP_Forms {
 		return '';
 	}
 
+	/**
+	 * The WP 2FA methods the UsersWP 2FA form can verify.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @return array
+	 */
+	public function get_wp2fa_supported_providers() {
+		return array( 'totp', 'email', 'backup_codes' );
+	}
+
+	/**
+	 * The WP 2FA methods the user has set up, as WP 2FA reports them.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @param WP_User $user The user.
+	 *
+	 * @return array
+	 */
+	public function get_wp2fa_user_providers( $user ) {
+		$providers = array();
+
+		if ( class_exists( '\WP2FA\Authenticator\Login' ) && method_exists( '\WP2FA\Authenticator\Login', 'get_available_providers_for_user' ) ) {
+			$available = \WP2FA\Authenticator\Login::get_available_providers_for_user( $user );
+
+			if ( is_array( $available ) ) {
+				$providers = array_merge( $providers, array_keys( $available ) );
+			} elseif ( is_string( $available ) && '' !== $available ) {
+				$providers[] = $available;
+			}
+		}
+
+		if ( class_exists( '\WP2FA\Admin\Helpers\User_Helper' ) && method_exists( '\WP2FA\Admin\Helpers\User_Helper', 'get_enabled_method_for_user' ) ) {
+			$enabled = \WP2FA\Admin\Helpers\User_Helper::get_enabled_method_for_user( $user );
+
+			if ( is_string( $enabled ) && '' !== $enabled ) {
+				$providers[] = $enabled;
+			}
+		}
+
+		$providers = array_filter( array_map( 'strval', $providers ) );
+
+		return array_values( array_unique( $providers ) );
+	}
+
+	/**
+	 * Checks whether a 2FA method submitted on the UsersWP form may be used for the user.
+	 *
+	 * It must be a method this form can verify, and the user's own method, or backup codes
+	 * when the user has some left.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @param WP_User $user     The user.
+	 * @param string  $provider The submitted method.
+	 *
+	 * @return bool
+	 */
+	public function is_wp2fa_provider_allowed_for_user( $user, $provider ) {
+		if ( ! is_string( $provider ) || '' === $provider || ! in_array( $provider, $this->get_wp2fa_supported_providers(), true ) ) {
+			return false;
+		}
+
+		if ( 'backup_codes' === $provider ) {
+			return (int) $this->get_wp2fa_backup_codes_remaining( $user ) > 0;
+		}
+
+		return in_array( $provider, $this->get_wp2fa_user_providers( $user ), true );
+	}
+
 	public function get_wp2fa_backup_codes_remaining( $user ) {
 		if ( class_exists( '\WP2FA\Methods\Backup_Codes' ) && method_exists( '\WP2FA\Methods\Backup_Codes', 'codes_remaining_for_user' ) ) {
 			return \WP2FA\Methods\Backup_Codes::codes_remaining_for_user( $user );
@@ -1778,14 +1854,22 @@ class UsersWP_Forms {
 
 		$error = '';
 
-		try {
-			$is_enabled = \WP2FA\Admin\Controllers\Settings::is_provider_enabled_for_role( \WP2FA\Admin\Helpers\User_Helper::get_user_role( $user ), $provider );
+		// Only the methods this form can verify are accepted, and only when the method is the user's own
+		// (or backup codes the user has left). Anything else, such as passkeys, is rejected.
+		if ( ! $this->is_wp2fa_provider_allowed_for_user( $user, $provider ) ) {
+			$error = __( 'Invalid 2FA provider for user.', 'userswp' );
+		}
 
-			if ( ! $is_enabled ) {
-				$error = __( 'Invalid 2FA provider for user.', 'userswp' );
+		if ( ! $error ) {
+			try {
+				$is_enabled = \WP2FA\Admin\Controllers\Settings::is_provider_enabled_for_role( \WP2FA\Admin\Helpers\User_Helper::get_user_role( $user ), $provider );
+
+				if ( ! $is_enabled ) {
+					$error = __( 'Invalid 2FA provider for user.', 'userswp' );
+				}
+			} catch ( \Exception $e ) {
+				$error = $e->getMessage();
 			}
-		} catch ( \Exception $e ) {
-			$error = $e->getMessage();
 		}
 
 		if ( $error ) {
@@ -1813,33 +1897,38 @@ class UsersWP_Forms {
 			}
 		}
 
-		// Validate TOTP.
-		if ( 'totp' === $provider && true !== $this->validate_wp2fa_totp_authentication( $user ) ) {
-			do_action( 'wp_login_failed', $user->user_login, new WP_Error( 'invalid_2fa_code', __( 'Invalid verification code.', 'userswp' ) ) );
+		// Validate the code. Fail closed: the session is issued only after a successful validation.
+		$is_valid = false;
 
-			$message = aui()->alert(
-				array(
-					'type'    => 'error',
-					'content' => __( 'Invalid verification code.', 'userswp' ),
-				)
-			);
-
-			wp_send_json_error( array( 'message' => $message ) );
+		switch ( $provider ) {
+			case 'totp':
+				$is_valid = ( true === $this->validate_wp2fa_totp_authentication( $user ) );
+				break;
+			case 'email':
+				$is_valid = ( true === $this->validate_wp2fa_email_authentication( $user ) );
+				break;
+			case 'backup_codes':
+				$is_valid = ( true === $this->validate_wp2fa_backup_codes( $user ) );
+				break;
 		}
 
-		// Validate Email.
-		if ( 'email' === $provider && true !== $this->validate_wp2fa_email_authentication( $user ) ) {
+		if ( true !== $is_valid ) {
 			do_action( 'wp_login_failed', $user->user_login, new WP_Error( 'invalid_2fa_code', __( 'Invalid verification code.', 'userswp' ) ) );
 
-			if ( isset( $_REQUEST['wp-2fa-email-code-resend'] ) && 1 == $_REQUEST['wp-2fa-email-code-resend'] ) {
+			if ( 'email' === $provider && isset( $_REQUEST['wp-2fa-email-code-resend'] ) && 1 == $_REQUEST['wp-2fa-email-code-resend'] ) {
 				$message = aui()->alert(
 					array(
 						'type'    => 'info',
 						'content' => __( 'A new code has been sent.', 'userswp' ),
 					)
 				);
-
-				wp_send_json_error( array( 'message' => $message ) );
+			} elseif ( 'backup_codes' === $provider ) {
+				$message = aui()->alert(
+					array(
+						'type'    => 'error',
+						'content' => __( 'Invalid backup code.', 'userswp' ),
+					)
+				);
 			} else {
 				$message = aui()->alert(
 					array(
@@ -1847,21 +1936,7 @@ class UsersWP_Forms {
 						'content' => __( 'Invalid verification code.', 'userswp' ),
 					)
 				);
-
-				wp_send_json_error( array( 'message' => $message ) );
 			}
-		}
-
-		// Backup Codes.
-		if ( 'backup_codes' === $provider && true !== $this->validate_wp2fa_backup_codes( $user ) ) {
-			do_action( 'wp_login_failed', $user->user_login, new WP_Error( 'invalid_2fa_code', __( 'Invalid verification code.', 'userswp' ) ) );
-
-			$message = aui()->alert(
-				array(
-					'type'    => 'error',
-					'content' => __( 'Invalid backup code.', 'userswp' ),
-				)
-			);
 
 			wp_send_json_error( array( 'message' => $message ) );
 		}
