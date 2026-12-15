@@ -1313,10 +1313,6 @@ class UsersWP_Forms {
 	}
 
 	public function check_2fa( $user ) {
-		if ( 1 == uwp_get_option( 'disable_wp_2fa' ) ) {
-			return;
-		}
-
 		if ( ! $user ) {
 			$user = wp_get_current_user();
 		}
@@ -1327,11 +1323,27 @@ class UsersWP_Forms {
 		if ( ! \WP2FA\Admin\Helpers\User_Helper::is_user_using_two_factor( $user->ID ) ) {
 			return;
 		}
+
 		// Invalidate the current login session to prevent from being re-used.
 		\WP2FA\Authenticator\Login::destroy_current_session_for_user( $user );
 
 		// Also clear the cookies which are no longer valid.
 		wp_clear_auth_cookie();
+
+		// The AJAX login removes WP 2FA's own wp_login check, so with the integration disabled this form
+		// must not leave a password-only session behind: the user has to log in where WP 2FA asks for the code.
+		if ( 1 == uwp_get_option( 'disable_wp_2fa' ) ) {
+			$errors->add(
+				'uwp_2fa_required',
+				sprintf(
+					/* translators: %s: the standard login page URL. */
+					__( 'Your account uses two-factor authentication. Please <a href="%s">log in on the standard login page</a>.', 'userswp' ),
+					esc_url( wp_login_url() )
+				)
+			);
+
+			return $errors;
+		}
 
 		$login_nonce = \WP2FA\Authenticator\Login::create_login_nonce( $user->ID );
 		if ( ! $login_nonce ) {
@@ -1340,10 +1352,14 @@ class UsersWP_Forms {
 			return $errors;
 		}
 
+		// No method known to this form: show the fallback below instead of reporting a log in that did not happen.
 		$provider = $this->get_wp2fa_provider_for_user( $user );
-		if ( empty( $provider ) ) {
-			return;
+		if ( ! is_string( $provider ) ) {
+			$provider = '';
 		}
+
+		// Carry the "Remember Me" choice of the password step over to the code step.
+		$rememberme = ! empty( $_POST['remember_me'] ) && 'forever' === $_POST['remember_me'] ? 1 : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
 		ob_start();
 		?>
@@ -1355,6 +1371,7 @@ class UsersWP_Forms {
 				<input type="hidden" name="uwp-auth-id" id="uwp-auth-id" value="<?php echo esc_attr( $user->ID ); ?>"/>
 				<input type="hidden" name="wp-auth-nonce" id="wp-auth-nonce"
 						value="<?php echo esc_attr( $login_nonce['key'] ); ?>"/>
+				<input type="hidden" name="rememberme" value="<?php echo esc_attr( $rememberme ); ?>"/>
 				<?php
 
 				// Check to see what provider is set and give the relevant authentication page.
@@ -1452,6 +1469,7 @@ class UsersWP_Forms {
 							value="<?php echo esc_attr( $user->ID ); ?>"/>
 					<input type="hidden" name="wp-auth-nonce" id="wp-auth-nonce"
 							value="<?php echo esc_attr( $login_nonce['key'] ); ?>"/>
+					<input type="hidden" name="rememberme" value="<?php echo esc_attr( $rememberme ); ?>"/>
 					<div class="uwp-backup-fields">
 						<?php
 						echo aui()->input(
@@ -1566,6 +1584,7 @@ class UsersWP_Forms {
 				<input type="hidden" name="uwp-auth-id" id="uwp-auth-id" value="<?php echo esc_attr( $user->ID ); ?>"/>
 				<input type="hidden" name="wp-auth-nonce" id="wp-auth-nonce"
 						value="<?php echo esc_attr( $login_nonce ); ?>"/>
+				<input type="hidden" name="rememberme" value="<?php echo ( ! empty( $_POST['remember_me'] ) && 'forever' === $_POST['remember_me'] ) ? 1 : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing ?>"/>
 
 				<p><?php esc_html_e( 'Please enter the authentication code from your two-factor authentication app, or a recovery code, to login:', 'userswp' ); ?></p>
 
@@ -1867,8 +1886,8 @@ class UsersWP_Forms {
 				if ( ! $is_enabled ) {
 					$error = __( 'Invalid 2FA provider for user.', 'userswp' );
 				}
-			} catch ( \Exception $e ) {
-				$error = $e->getMessage();
+			} catch ( \Throwable $e ) {
+				$error = __( 'Invalid 2FA provider for user.', 'userswp' );
 			}
 		}
 
@@ -1885,8 +1904,8 @@ class UsersWP_Forms {
 			wp_send_json_error( array( 'message' => $message ) );
 		}
 
-		// Resend the email code when asked.
-		if ( 'email' === $provider ) {
+		// Resend the email code when asked. No code is offered, so it is not checked and no attempt is spent.
+		if ( 'email' === $provider && isset( $_REQUEST['wp-2fa-email-code-resend'] ) && 1 == $_REQUEST['wp-2fa-email-code-resend'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			// WP 2FA stops AJAX requests without its setup wizard nonce with a 400 error, so send the code as a normal request.
 			add_filter( 'wp_doing_ajax', '__return_false', PHP_INT_MAX );
 
@@ -1895,6 +1914,37 @@ class UsersWP_Forms {
 			} finally {
 				remove_filter( 'wp_doing_ajax', '__return_false', PHP_INT_MAX );
 			}
+
+			if ( method_exists( '\WP2FA\Authenticator\Login', 'resend_notice' ) ) {
+				$notice = \WP2FA\Authenticator\Login::resend_notice(); // Escaped by WP 2FA.
+			} else {
+				$notice = esc_html__( 'A new code has been sent.', 'userswp' );
+			}
+
+			$message = aui()->alert(
+				array(
+					'type'    => 'info',
+					'content' => $notice,
+				)
+			);
+
+			wp_send_json_error( array( 'message' => $message ) );
+		}
+
+		// Limit the number of codes that can be tried, as WP 2FA does on its own login page.
+		if ( ! $this->reserve_wp2fa_attempt( $user, $provider ) ) {
+			\WP2FA\Authenticator\Login::delete_login_nonce( $user->ID, $nonce );
+
+			do_action( 'wp_login_failed', $user->user_login, new WP_Error( 'invalid_2fa_code', __( 'Too many verification attempts.', 'userswp' ) ) );
+
+			$message = aui()->alert(
+				array(
+					'type'    => 'error',
+					'content' => $this->get_wp2fa_lock_message( $user ),
+				)
+			);
+
+			wp_send_json_error( array( 'message' => $message ) );
 		}
 
 		// Validate the code. Fail closed: the session is issued only after a successful validation.
@@ -1915,14 +1965,26 @@ class UsersWP_Forms {
 		if ( true !== $is_valid ) {
 			do_action( 'wp_login_failed', $user->user_login, new WP_Error( 'invalid_2fa_code', __( 'Invalid verification code.', 'userswp' ) ) );
 
-			if ( 'email' === $provider && isset( $_REQUEST['wp-2fa-email-code-resend'] ) && 1 == $_REQUEST['wp-2fa-email-code-resend'] ) {
+			// Out of attempts for this password log in: retire it, so the password has to be entered again.
+			$attempts_class = $this->get_wp2fa_attempts_class( $provider );
+			if ( $attempts_class && ! call_user_func( array( $attempts_class, 'check_number_of_attempts' ), $user ) ) {
+				\WP2FA\Authenticator\Login::delete_login_nonce( $user->ID, $nonce );
+
+				if ( method_exists( $attempts_class, 'clear_login_attempts' ) ) {
+					call_user_func( array( $attempts_class, 'clear_login_attempts' ), $user );
+				}
+
 				$message = aui()->alert(
 					array(
-						'type'    => 'info',
-						'content' => __( 'A new code has been sent.', 'userswp' ),
+						'type'    => 'error',
+						'content' => esc_html__( 'Too many invalid verification codes. Please log in again.', 'userswp' ),
 					)
 				);
-			} elseif ( 'backup_codes' === $provider ) {
+
+				wp_send_json_error( array( 'message' => $message ) );
+			}
+
+			if ( 'backup_codes' === $provider ) {
 				$message = aui()->alert(
 					array(
 						'type'    => 'error',
@@ -1941,22 +2003,44 @@ class UsersWP_Forms {
 			wp_send_json_error( array( 'message' => $message ) );
 		}
 
-		\WP2FA\Authenticator\Login::delete_login_nonce( $user->ID );
+		// Retire this log in before issuing the session, so one code cannot be used for two sessions.
+		if ( method_exists( '\WP2FA\Authenticator\Login', 'consume_login_nonce' ) ) {
+			if ( ! \WP2FA\Authenticator\Login::consume_login_nonce( $user->ID, $nonce ) ) {
+				$message = aui()->alert(
+					array(
+						'type'    => 'error',
+						'content' => esc_html__( 'This log in has expired or was already used. Please log in again.', 'userswp' ),
+					)
+				);
 
-		$rememberme = false;
-		$remember   = ( isset( $_REQUEST['rememberme'] ) ) ? filter_var( $_REQUEST['rememberme'], FILTER_VALIDATE_BOOLEAN ) : '';
-
-		if ( ! empty( $remember ) ) {
-			$rememberme = true;
+				wp_send_json_error( array( 'message' => $message ) );
+			}
+		} else {
+			\WP2FA\Authenticator\Login::delete_login_nonce( $user->ID, $nonce );
 		}
 
-		wp_set_auth_cookie( $user->ID, $rememberme );
+		$rememberme = ( isset( $_REQUEST['rememberme'] ) ) ? filter_var( wp_unslash( $_REQUEST['rememberme'] ), FILTER_VALIDATE_BOOLEAN ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		if ( method_exists( '\WP2FA\Authenticator\Login', 'remember_policy' ) ) {
+			$rememberme = \WP2FA\Authenticator\Login::remember_policy( (bool) $rememberme );
+		}
+
+		if ( method_exists( '\WP2FA\Authenticator\Login', 'finish_second_factor' ) ) {
+			// Clears WP 2FA's attempt counters, sets the auth cookie and fires WP 2FA's user_authenticated action.
+			\WP2FA\Authenticator\Login::finish_second_factor( $user, (bool) $rememberme );
+		} else {
+			if ( class_exists( '\WP2FA\Authenticator\Authentication' ) && method_exists( '\WP2FA\Authenticator\Authentication', 'clear_login_attempts' ) ) {
+				\WP2FA\Authenticator\Authentication::clear_login_attempts( $user );
+			}
+
+			wp_set_auth_cookie( $user->ID, (bool) $rememberme );
+
+			if ( defined( 'WP_2FA_PREFIX' ) ) {
+				do_action( WP_2FA_PREFIX . 'user_authenticated', $user );
+			}
+		}
 
 		do_action( 'two_factor_user_authenticated', $user );
-
-		if ( defined( 'WP_2FA_PREFIX' ) ) {
-			do_action( WP_2FA_PREFIX . 'user_authenticated', $user );
-		}
 
 		$message = aui()->alert(
 			array(
@@ -1966,6 +2050,73 @@ class UsersWP_Forms {
 		);
 
 		wp_send_json_success( array( 'message' => $message ) );
+	}
+
+	/**
+	 * Reserves one WP 2FA code attempt for the user before a code is checked.
+	 *
+	 * Uses the WP 2FA attempt limit (WP 2FA 4.2+), or its older per-user counter.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @param WP_User $user     The user.
+	 * @param string  $provider The 2FA method of the code.
+	 *
+	 * @return bool Whether a code may be checked.
+	 */
+	public function reserve_wp2fa_attempt( $user, $provider = '' ) {
+		if ( class_exists( '\WP2FA\Authenticator\Authentication' ) && method_exists( '\WP2FA\Authenticator\Authentication', 'reserve_second_factor_attempt' ) ) {
+			return (bool) \WP2FA\Authenticator\Authentication::reserve_second_factor_attempt( $user );
+		}
+
+		$attempts_class = $this->get_wp2fa_attempts_class( $provider );
+		if ( $attempts_class ) {
+			return (bool) call_user_func( array( $attempts_class, 'check_number_of_attempts' ), $user );
+		}
+
+		return true;
+	}
+
+	/**
+	 * The WP 2FA class that counts the failed codes of a 2FA method.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @param string $provider The 2FA method.
+	 *
+	 * @return string The class name, or empty when WP 2FA has none.
+	 */
+	public function get_wp2fa_attempts_class( $provider ) {
+		if ( 'backup_codes' === $provider ) {
+			$classes = array( '\WP2FA\Methods\Backup_Codes', '\WP2FA\Authenticator\Backup_Codes' );
+		} else {
+			$classes = array( '\WP2FA\Authenticator\Authentication' );
+		}
+
+		foreach ( $classes as $class ) {
+			if ( class_exists( $class ) && method_exists( $class, 'check_number_of_attempts' ) ) {
+				return $class;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * The message for a user who has run out of WP 2FA code attempts.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @param WP_User $user The user.
+	 *
+	 * @return string Escaped text.
+	 */
+	public function get_wp2fa_lock_message( $user ) {
+		if ( class_exists( '\WP2FA\Authenticator\Authentication' ) && method_exists( '\WP2FA\Authenticator\Authentication', 'second_factor_lock_message' ) ) {
+			return esc_html( \WP2FA\Authenticator\Authentication::second_factor_lock_message( $user ) );
+		}
+
+		return esc_html__( 'Too many verification attempts. Please log in again.', 'userswp' );
 	}
 
 	public function get_login_redirect_url( $data, $user ) {

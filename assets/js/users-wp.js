@@ -1024,11 +1024,18 @@ function uwp_gd_delete_post($post_id){
 
             if (response.success === true && response.data && response.data.is_2fa) {
                 var $twoFactorMarkup = $(response.data.html);
-                var $twoFactorForm = $twoFactorMarkup.filter('form.validate_2fa_form')
-                    .add($twoFactorMarkup.find('form.validate_2fa_form')).first();
+                var twoFactorSelector = 'form.validate_2fa_form, form.validate_2fa_backup_codes_form';
+                var $twoFactorForms = $twoFactorMarkup.filter(twoFactorSelector).add($twoFactorMarkup.find(twoFactorSelector));
+                var $twoFactorForm = $twoFactorForms.filter('form.validate_2fa_form').first();
 
                 $form.replaceWith($twoFactorMarkup);
-                bind_2fa_form($twoFactorForm);
+                $twoFactorForms.each(function () {
+                    bind_2fa_form($(this));
+                });
+                $twoFactorForm.find('.uwp-2fa-email-resend').on('click.uwpPageLogin2fa', function (e) {
+                    e.preventDefault();
+                    post_2fa_form($twoFactorForm, '&wp-2fa-email-code-resend=1', $(this));
+                });
                 $twoFactorForm.find('input:visible:enabled:first').trigger('focus');
                 return;
             }
@@ -1058,32 +1065,35 @@ function uwp_gd_delete_post($post_id){
     function bind_2fa_form($form) {
         $form.on('submit.uwpPageLogin2fa', function (e) {
             e.preventDefault();
+            post_2fa_form($form, '');
+        });
+    }
 
-            var $submit = $form.find('.uwp-2fa-submit');
-            $form.prev('.alert').remove();
-            $submit.prop('disabled', true);
+    function post_2fa_form($form, fields, $button) {
+        var $submit = $button && $button.length ? $button : $form.find('.uwp-2fa-submit');
+        $form.prev('.alert').remove();
+        $submit.prop('disabled', true);
 
-            $.post(uwp_localize_data.ajaxurl, $form.serialize() + '&action=uwp_ajax_login_process_2fa', function (response) {
-                if (typeof response === 'string') {
-                    response = $.parseJSON(response);
-                }
+        $.post(uwp_localize_data.ajaxurl, $form.serialize() + '&action=uwp_ajax_login_process_2fa' + fields, function (response) {
+            if (typeof response === 'string') {
+                response = $.parseJSON(response);
+            }
 
-                $form.before(response.data && response.data.message ? response.data.message : response.message);
+            $form.before(response.data && response.data.message ? response.data.message : response.message);
 
-                if (response.success === true) {
-                    window.setTimeout(function () {
-                        if (response.data && response.data.redirect) {
-                            window.location.href = response.data.redirect;
-                        } else {
-                            window.location.reload();
-                        }
-                    }, 1000);
-                } else {
-                    $submit.prop('disabled', false);
-                }
-            }).fail(function () {
+            if (response.success === true) {
+                window.setTimeout(function () {
+                    if (response.data && response.data.redirect) {
+                        window.location.href = response.data.redirect;
+                    } else {
+                        window.location.reload();
+                    }
+                }, 1000);
+            } else {
                 $submit.prop('disabled', false);
-            });
+            }
+        }).fail(function () {
+            $submit.prop('disabled', false);
         });
     }
 })(jQuery);
