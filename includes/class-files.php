@@ -45,14 +45,14 @@ class UsersWP_Files {
 			}
 
 			foreach ( $files_to_upload as $file_key => $file_to_upload ) {
-				$file_name = isset( $file_to_upload['name'] ) ? esc_html( (string) $file_to_upload['name'] ) : 'File';
+				$file_name = isset( $file_to_upload['name'] ) ? esc_html( (string) $file_to_upload['name'] ) : __( 'Upload File', 'userswp' );
 
 				if ( ( isset( $file_to_upload['error'] ) && UPLOAD_ERR_OK !== (int) $file_to_upload['error'] ) || empty( $file_to_upload['tmp_name'] ) || ! is_uploaded_file( $file_to_upload['tmp_name'] ) || ! is_readable( $file_to_upload['tmp_name'] ) ) {
 					return new WP_Error( 'validation-error', wp_sprintf( __( '%s - The file could not be uploaded. Please try again.', 'userswp' ), $file_name ) );
 				}
 
 				if ( ! empty( $allowed_mime_types ) ) {
-					$type_error = wp_sprintf( __( '%1$s - Allowed files types are: %2$s', 'userswp' ), $file_to_upload['name'], implode( ', ', array_map( 'sanitize_text_field', (array) $allowed_mime_types ) ) );
+					$type_error = wp_sprintf( __( '%1$s - Allowed files types are: %2$s', 'userswp' ), $file_name, implode( ', ', array_map( 'sanitize_text_field', (array) $allowed_mime_types ) ) );
 				} else {
 					$type_error = wp_sprintf( __( '%s - Sorry, this file type is not permitted for security reasons.', 'userswp' ), $file_name );
 				}
