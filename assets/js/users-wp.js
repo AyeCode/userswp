@@ -485,6 +485,16 @@ function uwp_modal_ajax_error(xhr, $button, button_text) {
 }
 
 /**
+ * Scroll the auth modal to the error message, it can be out of view on long forms.
+ */
+function uwp_modal_scroll_to_error() {
+    var error = jQuery('.uwp-auth-modal .modal-content .modal-error')[0];
+    if (error && error.scrollIntoView) {
+        error.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
+}
+
+/**
  * Submit the login form via ajax.
  */
 function uwp_modal_login_form_process(){
@@ -723,25 +733,33 @@ function uwp_switch_reg_form_init() {
  * Submit the login form via ajax.
  */
 function uwp_modal_register_form_process(){
-    var data = jQuery(".modal-content form.uwp-registration-form").serialize() + '&action=uwp_ajax_register';
+    // Use FormData as serialize() does not include the file fields.
+    var data = new FormData(jQuery(".uwp-auth-modal .modal-content form.uwp-registration-form")[0]);
+    data.append('action', 'uwp_ajax_register');
     $button = jQuery('.uwp-auth-modal .modal-content .uwp_register_submit');
     $button_text = $button.html();
     jQuery.ajax({
         type: "POST",
         url: uwp_localize_data.ajaxurl,
         data: data,
+        processData: false, // don't let jQuery convert FormData to a string
+        contentType: false, // let the browser set the multipart boundary
         beforeSend: function() {
             $button.html('<i class="fas fa-circle-notch fa-spin"></i> ' + $button_text).prop('disabled', true);// disable submit
             jQuery('.uwp-auth-modal .modal-content .modal-error').html(''); // clear error messages
             return uwp_maybe_check_recaptcha('register');
         },
+        error: function(xhr) {
+            uwp_modal_ajax_error(xhr, $button, $button_text); // e.g. the upload is larger than the server allows
+            uwp_modal_scroll_to_error();
+            uwp_maybe_reset_recaptcha();
+        },
         success: function(data) {
             if(data.success){
                 $button.html($button_text).prop('disabled', true);// remove spinner
-
                 if(data.data.message){
                     jQuery('.uwp-auth-modal .modal-content .modal-error').html(data.data.message);
-                    jQuery(".modal-content form.uwp-registration-form").trigger('reset');
+                    jQuery(".modal-content form.uwp-registration-form").hide().trigger('reset');
                     setTimeout(function(){
                         if(data.data.redirect){
                             window.location = data.data.redirect;
@@ -750,17 +768,17 @@ function uwp_modal_register_form_process(){
                 }else{
                     jQuery('.uwp-auth-modal .modal-content .modal-error').html(data.data.message);
                 }
-
+                uwp_modal_scroll_to_error();
             }else if(data.success===false){
                 jQuery('.uwp-auth-modal .modal-content .modal-error').html(data.data.message);
                 $button.html($button_text).prop('disabled', false);// enable submit
+                uwp_modal_scroll_to_error();
                 uwp_maybe_reset_recaptcha();
             }
             uwp_init_auth_modal();aui_init_select2();uwp_switch_reg_form_init();
         }
     });
 }
-
 
 /**
  * Get the forgot password form via ajax and load it in a modal.
