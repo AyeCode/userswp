@@ -45,14 +45,16 @@ class UsersWP_Files {
 			}
 
 			foreach ( $files_to_upload as $file_key => $file_to_upload ) {
-				if ( ( isset( $file_to_upload['error'] ) && UPLOAD_ERR_OK !== (int) $file_to_upload['error'] ) || empty( $file_to_upload['tmp_name'] ) || ! is_uploaded_file( $file_to_upload['tmp_name'] ) ) {
-					return new WP_Error( 'validation-error', __( 'The file could not be uploaded. Please try again.', 'userswp' ) );
+				$file_name = isset( $file_to_upload['name'] ) ? esc_html( (string) $file_to_upload['name'] ) : 'File';
+
+				if ( ( isset( $file_to_upload['error'] ) && UPLOAD_ERR_OK !== (int) $file_to_upload['error'] ) || empty( $file_to_upload['tmp_name'] ) || ! is_uploaded_file( $file_to_upload['tmp_name'] ) || ! is_readable( $file_to_upload['tmp_name'] ) ) {
+					return new WP_Error( 'validation-error', wp_sprintf( __( '%s - The file could not be uploaded. Please try again.', 'userswp' ), $file_name ) );
 				}
 
 				if ( ! empty( $allowed_mime_types ) ) {
-					$type_error = wp_sprintf( __( '%s - Allowed files types are: %s', 'userswp' ), $file_to_upload['name'], implode( ', ', array_map( 'sanitize_text_field', (array) $allowed_mime_types ) ) );
+					$type_error = wp_sprintf( __( '%1$s - Allowed files types are: %2$s', 'userswp' ), $file_to_upload['name'], implode( ', ', array_map( 'sanitize_text_field', (array) $allowed_mime_types ) ) );
 				} else {
-					$type_error = wp_sprintf( __( '%s - Sorry, this file type is not permitted for security reasons.', 'userswp' ), $file_to_upload['name'] );
+					$type_error = wp_sprintf( __( '%s - Sorry, this file type is not permitted for security reasons.', 'userswp' ), $file_name );
 				}
 
 				/*
@@ -70,12 +72,12 @@ class UsersWP_Files {
 				if ( ! empty( $allowed_mime_types ) && ! in_array( $checked_ext, array_map( 'strtolower', (array) $allowed_mime_types ), true ) ) {
 					return new WP_Error( 'validation-error', $type_error );
 				} elseif ( in_array( $field->htmlvar_name, array( 'banner', 'avatar' ) ) && ! wp_match_mime_types( 'image', $checked['type'] ) ) {
-					return new WP_Error( 'validation-error', wp_sprintf( __( '%s - The uploaded file is not a valid image. Please try again.', 'userswp' ), $file_to_upload['name'] ) );
+					return new WP_Error( 'validation-error', wp_sprintf( __( '%s - The uploaded file is not a valid image. Please try again.', 'userswp' ), $file_name ) );
 				}
 
 				// Reject files that a browser could sniff and render as an HTML document (e.g. HTML disguised as media).
 				if ( $this->file_has_html_content( $file_to_upload['tmp_name'], $checked['type'] ) ) {
-					return new WP_Error( 'validation-error', wp_sprintf( __( '%s - Sorry, this file type is not permitted for security reasons.', 'userswp' ), $file_to_upload['name'] ) );
+					return new WP_Error( 'validation-error', wp_sprintf( __( '%s - Sorry, this file type is not permitted for security reasons.', 'userswp' ), $file_name ) );
 				}
 
 				// Use the server side detected values from here on.
@@ -85,7 +87,7 @@ class UsersWP_Files {
 				}
 
 				if ( $file_to_upload['size'] > $max_upload_size ) {
-					return new WP_Error( 'file-too-big', wp_sprintf( __( '%s - The uploaded file is too big. Maximum size allowed:' . $this->uwp_formatSizeUnits( $max_upload_size ), 'userswp' ), $file_to_upload['name'] ) );
+					return new WP_Error( 'file-too-big', wp_sprintf( __( '%s - The uploaded file is too big. Maximum size allowed:' . $this->uwp_formatSizeUnits( $max_upload_size ), 'userswp' ), $file_name ) );
 				}
 
 				$error_result = apply_filters( 'uwp_handle_file_upload_error_checks', true, $field, $file_key, $file_to_upload );
@@ -339,19 +341,19 @@ class UsersWP_Files {
 	 */
 	public function file_has_html_content( $path, $mime_type = '' ) {
 		if ( empty( $path ) || ! is_readable( $path ) ) {
-			return null;
+			return true;
 		}
 
 		$handle = @fopen( $path, 'rb' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		if ( ! $handle ) {
-			return null;
+			return true;
 		}
 
 		$head = fread( $handle, 1024 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
 		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 
 		if ( false === $head ) {
-			return null;
+			return true;
 		}
 
 		// Ignore NUL bytes (e.g. UTF-16) so they can't be used to hide markup.
