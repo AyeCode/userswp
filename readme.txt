@@ -161,6 +161,10 @@ Yes, you can customize it with Elementor, but also with Gutenberg, Divi, Beaver 
 
 == Changelog ==
 
+= 1.2.88 - TBD =
+* Registration form File Upload field allowed any file type, leading to stored XSS - FIXED/SECURITY
+* File Upload field type checked from the browser supplied type, not the file - FIXED/SECURITY
+
 = 1.2.87 - 2026-12-15 =
 * WP 2FA login form could skip the code check for some 2FA methods, such as passkeys, reported by Aaron - WellKnown - FIXED/SECURITY
 
