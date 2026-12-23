@@ -2,21 +2,20 @@
     "packages": [
         {
             "name": "ayecode/ayecode-connect-helper",
-            "version": "1.0.6",
-            "version_normalized": "1.0.6.0",
+            "version": "1.0.7",
+            "version_normalized": "1.0.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/AyeCode/ayecode-connect-helper.git",
-                "reference": "ecab55bf4fd0acb5dfc31e33fd12f03674a096f3"
+                "reference": "3be2fb893246769237eb9f37021249b2be9ef9cc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/AyeCode/ayecode-connect-helper/zipball/ecab55bf4fd0acb5dfc31e33fd12f03674a096f3",
-                "reference": "ecab55bf4fd0acb5dfc31e33fd12f03674a096f3",
+                "url": "https://api.github.com/repos/AyeCode/ayecode-connect-helper/zipball/3be2fb893246769237eb9f37021249b2be9ef9cc",
+                "reference": "3be2fb893246769237eb9f37021249b2be9ef9cc",
                 "shasum": ""
             },
             "require": {
-                "composer/installers": "~1.0",
                 "php": ">=5.6.0"
             },
             "require-dev": {
@@ -24,7 +23,7 @@
                 "squizlabs/php_codesniffer": "^3.2",
                 "wp-coding-standards/wpcs": "*"
             },
-            "time": "2026-12-09T12:08:04+00:00",
+            "time": "2026-12-16T08:47:04+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -53,26 +52,26 @@
             ],
             "support": {
                 "issues": "https://github.com/AyeCode/ayecode-connect-helper/issues",
-                "source": "https://github.com/AyeCode/ayecode-connect-helper/tree/1.0.6"
+                "source": "https://github.com/AyeCode/ayecode-connect-helper/tree/1.0.7"
             },
             "install-path": "../ayecode/ayecode-connect-helper"
         },
         {
             "name": "ayecode/wp-ayecode-ui",
-            "version": "0.2.61",
-            "version_normalized": "0.2.61.0",
+            "version": "0.2.62",
+            "version_normalized": "0.2.62.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/AyeCode/wp-ayecode-ui.git",
-                "reference": "e768e6e300d6366cc492d353ca6f471e060c1253"
+                "reference": "03912c5333bb308b7784d92aa09df851cabc25c7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/AyeCode/wp-ayecode-ui/zipball/e768e6e300d6366cc492d353ca6f471e060c1253",
-                "reference": "e768e6e300d6366cc492d353ca6f471e060c1253",
+                "url": "https://api.github.com/repos/AyeCode/wp-ayecode-ui/zipball/03912c5333bb308b7784d92aa09df851cabc25c7",
+                "reference": "03912c5333bb308b7784d92aa09df851cabc25c7",
                 "shasum": ""
             },
-            "time": "2026-12-09T07:34:32+00:00",
+            "time": "2026-12-23T13:56:59+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -101,7 +100,7 @@
             ],
             "support": {
                 "issues": "https://github.com/AyeCode/wp-ayecode-ui/issues",
-                "source": "https://github.com/AyeCode/wp-ayecode-ui/tree/0.2.61"
+                "source": "https://github.com/AyeCode/wp-ayecode-ui/tree/0.2.62"
             },
             "install-path": "../ayecode/wp-ayecode-ui"
         },
@@ -261,17 +260,17 @@
         },
         {
             "name": "composer/installers",
-            "version": "1.x-dev",
-            "version_normalized": "1.9999999.9999999.9999999-dev",
+            "version": "v1.12.0",
+            "version_normalized": "1.12.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/composer/installers.git",
-                "reference": "894a0b5c5d34c88b69b097f2aae1439730fa6836"
+                "reference": "d20a64ed3c94748397ff5973488761b22f6d3f19"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/composer/installers/zipball/894a0b5c5d34c88b69b097f2aae1439730fa6836",
-                "reference": "894a0b5c5d34c88b69b097f2aae1439730fa6836",
+                "url": "https://api.github.com/repos/composer/installers/zipball/d20a64ed3c94748397ff5973488761b22f6d3f19",
+                "reference": "d20a64ed3c94748397ff5973488761b22f6d3f19",
                 "shasum": ""
             },
             "require": {
@@ -289,14 +288,13 @@
                 "symfony/phpunit-bridge": "^4.2 || ^5",
                 "symfony/process": "^2.3"
             },
-            "time": "2022-03-15T21:23:54+00:00",
+            "time": "2021-09-13T08:19:44+00:00",
             "type": "composer-plugin",
             "extra": {
                 "class": "Composer\\Installers\\Plugin",
                 "branch-alias": {
                     "dev-main": "1.x-dev"
-                },
-                "plugin-modifies-install-path": true
+                }
             },
             "installation-source": "source",
             "autoload": {
@@ -396,7 +394,7 @@
             ],
             "support": {
                 "issues": "https://github.com/composer/installers/issues",
-                "source": "https://github.com/composer/installers/tree/1.x"
+                "source": "https://github.com/composer/installers/tree/v1.12.0"
             },
             "funding": [
                 {

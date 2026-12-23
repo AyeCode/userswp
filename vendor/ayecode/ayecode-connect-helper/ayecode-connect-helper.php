@@ -20,7 +20,7 @@ call_user_func( function () {
 
 	// Keep in step with AyeCode_Connect_Helper::$version and composer.json: a release that bumps those but not this
 	// loses the negotiation to an older copy, and its guard code never runs.
-	$this_version = '1.0.6';
+	$this_version = '1.0.7';
 	$this_key     = md5( __FILE__ );
 	$guard_file   = dirname( __FILE__ ) . '/class-ayecode-update-guard.php';
 
@@ -71,7 +71,7 @@ if ( ! class_exists( "AyeCode_Connect_Helper" ) ) {
 	class AyeCode_Connect_Helper {
 
 		// Hold the version number
-		var $version = "1.0.6";
+		var $version = "1.0.7";
 
 		// Hold the default strings.
 		var $strings = array();

@@ -547,7 +547,7 @@
             var $md_count = parseInt(jQuery($carousel).data('limit_show'));
             if (isNaN($md_count) || $md_count < 1) { $md_count = 1; }
             var $md_cols_count = parseInt(jQuery($carousel).data('cols_show'));
-            if (isNaN($md_cols_count) || $md_cols_count < 1) { $md_cols_count = 1; }
+            if (isNaN($md_cols_count) || $md_cols_count < 1) { $md_cols_count = ''; }
             var $new_items = '';
             var $new_items_count = 0;
             var $new_item_count = 0;

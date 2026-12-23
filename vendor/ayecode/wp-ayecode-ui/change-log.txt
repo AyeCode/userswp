@@ -1,3 +1,6 @@
+= 0.2.62 - 2026-12-23 =
+* The carousel with slide option is not working with two items per slide - FIXED
+
 = 0.2.61 - 2026-12-09 =
 * Escape carousel data attributes to prevent stored XSS - FIXED/SECURITY
 
