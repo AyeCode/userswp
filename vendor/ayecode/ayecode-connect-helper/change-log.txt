@@ -1,3 +1,6 @@
+= 1.0.7 - 2026-12-16 =
+* Remove composer/installers requirement - CHANGED
+
 = 1.0.6 - 2026-12-09 =
 * Connect install: a failed install no longer says the site is a localhost - FIXED
 * Update guard: the newest copy of this package starts on every request, not only on our plugins' admin pages - ADDED
