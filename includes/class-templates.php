@@ -100,8 +100,13 @@ class UsersWP_Templates {
 					// do nothing
 				}
 
-				// run the shortcodes on the content
-				$content = do_shortcode( $content );
+				/*
+				 * Run the shortcodes only if WordPress is not going to do it later on this filter (priority 11 by default).
+				 * Running them twice would parse the rendered forms, so visitor values in them could run any shortcode.
+				 */
+				if ( (int) has_filter( 'the_content', 'do_shortcode' ) <= 10 ) {
+					$content = do_shortcode( $content );
+				}
 
 				// run block content if its available
 				if ( function_exists( 'do_blocks' ) ) {
@@ -813,7 +818,8 @@ class UsersWP_Templates {
 			$redirect_to = apply_filters('uwp_login_redirect_to', $redirect_to, $args);
 
 			if ( $redirect_to ) {
-				echo '<input type="hidden" name="redirect_to" value="' . esc_url( $redirect_to ) . '"/>';
+				// esc_url() keeps square brackets in the host, encode them so the value can never be parsed as a shortcode.
+				echo '<input type="hidden" name="redirect_to" value="' . str_replace( array( '[', ']' ), array( '%5B', '%5D' ), esc_url( $redirect_to ) ) . '"/>';
 			}
 
 			echo '<input type="hidden" name="uwp_login_nonce" value="' . esc_attr( wp_create_nonce( 'uwp-login-nonce' ) ) . '" />';
@@ -843,7 +849,8 @@ class UsersWP_Templates {
 			$redirect_to = apply_filters('uwp_register_redirect_to', $redirect_to, $args);
 
 			if ( $redirect_to ) {
-				echo '<input type="hidden" name="redirect_to" value="' . esc_url( $redirect_to ) . '"/>';
+				// esc_url() keeps square brackets in the host, encode them so the value can never be parsed as a shortcode.
+				echo '<input type="hidden" name="redirect_to" value="' . str_replace( array( '[', ']' ), array( '%5B', '%5D' ), esc_url( $redirect_to ) ) . '"/>';
 			}
 
 			$hash = substr( hash( 'SHA256', AUTH_KEY . site_url() ), 0, 25 );
