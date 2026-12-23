@@ -4,7 +4,7 @@ Donate link: https://www.ko-fi.com/stiofan
 Tags: login form, registration, registration form, user profile, user registration, members, membership
 Requires at least: 6.1
 Tested up to: 7.2
-Stable tag: 1.2.87
+Stable tag: 1.2.88
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -161,7 +161,7 @@ Yes, you can customize it with Elementor, but also with Gutenberg, Divi, Beaver 
 
 == Changelog ==
 
-= 1.2.88 - TBD =
+= 1.2.88 - 2026-12-23 =
 * Registration form File Upload field allowed any file type, leading to stored XSS - FIXED/SECURITY
 * File Upload field type checked from the browser supplied type, not the file - FIXED/SECURITY
 * Registration popup did not upload files from File Upload fields - FIXED

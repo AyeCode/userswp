@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: UsersWP 1.2.87\n"
+"Project-Id-Version: UsersWP 1.2.88\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 13:06+0530\n"
-"PO-Revision-Date: 2026-12-15 13:06+0530\n"
+"POT-Creation-Date: 2026-12-23 19:46+0530\n"
+"PO-Revision-Date: 2026-12-23 19:46+0530\n"
 "Last-Translator: \n"
 "Language-Team: AyeCode Ltd <contact@ayecode.io>\n"
 "Language: en_US\n"
@@ -1205,13 +1205,13 @@ msgstr ""
 
 #: admin/settings/class-formbuilder.php:1494
 #: admin/tables/class-user-types-table.php:166 includes/class-profile.php:467
-#: includes/class-templates.php:1162
+#: includes/class-templates.php:1169
 msgid "Yes"
 msgstr ""
 
 #: admin/settings/class-formbuilder.php:1495
 #: admin/tables/class-user-types-table.php:166 includes/class-profile.php:469
-#: includes/class-templates.php:1161
+#: includes/class-templates.php:1168
 msgid "No"
 msgstr ""
 
@@ -1564,7 +1564,7 @@ msgstr ""
 msgid "Upload Image"
 msgstr ""
 
-#: admin/settings/class-settings.php:384 includes/class-files.php:380
+#: admin/settings/class-settings.php:384 includes/class-files.php:503
 msgid "Remove Image"
 msgstr ""
 
@@ -2806,7 +2806,7 @@ msgid "User Comments"
 msgstr ""
 
 #: admin/settings/class-uwp-settings-profile-tabs.php:691
-#: includes/class-templates.php:1176
+#: includes/class-templates.php:1183
 msgid "Tab Name"
 msgstr ""
 
@@ -2831,17 +2831,17 @@ msgid "This will be the icon for profile tab."
 msgstr ""
 
 #: admin/settings/class-uwp-settings-profile-tabs.php:743
-#: includes/class-templates.php:1194
+#: includes/class-templates.php:1201
 msgid "Anyone"
 msgstr ""
 
 #: admin/settings/class-uwp-settings-profile-tabs.php:744
-#: includes/class-templates.php:1195
+#: includes/class-templates.php:1202
 msgid "Logged in"
 msgstr ""
 
 #: admin/settings/class-uwp-settings-profile-tabs.php:745
-#: includes/class-templates.php:1196
+#: includes/class-templates.php:1203
 msgid "Author only"
 msgstr ""
 
@@ -2860,7 +2860,7 @@ msgid "%s (Not Changeable)"
 msgstr ""
 
 #: admin/settings/class-uwp-settings-profile-tabs.php:775
-#: includes/class-templates.php:1179 includes/helpers/misc.php:683
+#: includes/class-templates.php:1186 includes/helpers/misc.php:683
 #: includes/helpers/tabs.php:137
 msgid "Privacy"
 msgstr ""
@@ -3903,26 +3903,54 @@ msgid ""
 "\n"
 msgstr ""
 
-#: includes/class-files.php:50
+#: includes/class-files.php:44
+msgid "This file field does not accept any file types that can be uploaded."
+msgstr ""
+
+#: includes/class-files.php:48
+msgid "Upload File"
+msgstr ""
+
+#: includes/class-files.php:51
 #, php-format
-msgid "Allowed files types are: %s"
+msgid "%s - The file could not be uploaded. Please try again."
 msgstr ""
 
 #: includes/class-files.php:55
-msgid "The uploaded file is too big. Maximum size allowed:"
+#, php-format
+msgid "%1$s - Allowed files types are: %2$s"
 msgstr ""
 
-#: includes/class-files.php:206
+#: includes/class-files.php:57 includes/class-files.php:80
+#, php-format
+msgid "%s - Sorry, this file type is not permitted for security reasons."
+msgstr ""
+
+#: includes/class-files.php:75
+#, php-format
+msgid "%s - The uploaded file is not a valid image. Please try again."
+msgstr ""
+
+#: includes/class-files.php:90
+#, php-format
+msgid "%s - The uploaded file is too big. Maximum size allowed:"
+msgstr ""
+
+#: includes/class-files.php:249
 #, php-format
 msgid "\"%s\" (filetype %s) needs to be one of the following file types: %s"
 msgstr ""
 
-#: includes/class-files.php:208
+#: includes/class-files.php:251
 #, php-format
 msgid "Uploaded files need to be one of the following file types: %s"
 msgstr ""
 
-#: includes/class-files.php:389
+#: includes/class-files.php:528
+msgid "Are you sure?"
+msgstr ""
+
+#: includes/class-files.php:528
 msgid "Remove File"
 msgstr ""
 
@@ -4415,7 +4443,7 @@ msgstr ""
 msgid "Account activated successfully. Please login to continue."
 msgstr ""
 
-#: includes/class-notices.php:63 includes/class-templates.php:1307
+#: includes/class-notices.php:63 includes/class-templates.php:1314
 msgid "Resend"
 msgstr ""
 
@@ -4423,7 +4451,7 @@ msgstr ""
 msgid "Email updated successfully."
 msgstr ""
 
-#: includes/class-notices.php:72 includes/class-templates.php:1294
+#: includes/class-notices.php:72 includes/class-templates.php:1301
 msgid ""
 "Your account is not activated yet. Please check your email for activation "
 "email."
@@ -4668,35 +4696,35 @@ msgctxt "Page setting"
 msgid "Users List Page"
 msgstr ""
 
-#: includes/class-templates.php:545
+#: includes/class-templates.php:550
 msgid "Account Type"
 msgstr ""
 
-#: includes/class-templates.php:593
+#: includes/class-templates.php:598
 msgid "More"
 msgstr ""
 
-#: includes/class-templates.php:1140
+#: includes/class-templates.php:1147
 msgid "Field"
 msgstr ""
 
-#: includes/class-templates.php:1143
+#: includes/class-templates.php:1150
 msgid "Is Public?"
 msgstr ""
 
-#: includes/class-templates.php:1215
+#: includes/class-templates.php:1222
 msgid " (Default)"
 msgstr ""
 
-#: includes/class-templates.php:1230
+#: includes/class-templates.php:1237
 msgid "Hide profile from the users listing page."
 msgstr ""
 
-#: includes/class-templates.php:1246
+#: includes/class-templates.php:1253
 msgid "Make the whole profile private"
 msgstr ""
 
-#: includes/class-templates.php:1254 includes/class-user-notifications.php:69
+#: includes/class-templates.php:1261 includes/class-user-notifications.php:69
 #: templates/bootstrap/change.php:29 templates/bootstrap/forgot.php:54
 #: templates/bootstrap/reset.php:33 templates/change.php:13
 #: templates/forgot.php:13 templates/reset.php:17
