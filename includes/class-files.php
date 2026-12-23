@@ -87,7 +87,7 @@ class UsersWP_Files {
 				}
 
 				if ( $file_to_upload['size'] > $max_upload_size ) {
-					return new WP_Error( 'file-too-big', wp_sprintf( __( '%s - The uploaded file is too big. Maximum size allowed:' . $this->uwp_formatSizeUnits( $max_upload_size ), 'userswp' ), $file_name ) );
+					return new WP_Error( 'file-too-big', wp_sprintf( __( '%1$s - The uploaded file is too big. Maximum size allowed: %2$s', 'userswp' ), $file_name, $this->uwp_formatSizeUnits( $max_upload_size ) ) );
 				}
 
 				$error_result = apply_filters( 'uwp_handle_file_upload_error_checks', true, $field, $file_key, $file_to_upload );
