@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! class_exists( 'WP_Super_Duper' ) ) {
 
-	define( 'SUPER_DUPER_VER', '1.2.33' );
+	define( 'SUPER_DUPER_VER', '1.2.39' );
 
 	/**
 	 * A Class to be able to create a Widget, Shortcode or Block to be able to output content for WordPress.
@@ -65,11 +65,14 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 				}
 			}
 
-			// init parent
-			if(empty($this->options['output_types']) || in_array('widget',$this->options['output_types'])){
+			// Init parent
+			if ( $this->is_widget_output() ) {
 				parent::__construct( $options['base_id'], $options['name'], $options['widget_ops'] );
+			} else {
+				// Block/shortcode only, so WP_Widget is not set up and name/id_base stay empty.
+				// Keep it out of the WP widget list when it is added via register_widget().
+				add_action( 'widgets_init', array( __CLASS__, 'remove_non_widgets' ), PHP_INT_MAX - 100 );
 			}
-
 
 			if ( isset( $options['class_name'] ) ) {
 				// register widget
@@ -77,7 +80,6 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 
 				// register shortcode, this needs to be done even for blocks and widgets
 				$this->register_shortcode();
-
 
 				// Fusion Builder (avada) support
 				if ( function_exists( 'fusion_builder_map' ) ) {
@@ -157,8 +159,44 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 		 * @return void
 		 */
 		public function _register() {
-			if(empty($this->options['output_types']) || in_array('widget',$this->options['output_types'])){
+			if ( $this->is_widget_output() ) {
 				parent::_register();
+			}
+		}
+
+		/**
+		 * Check if this class outputs a widget.
+		 *
+		 * @since 1.2.38
+		 *
+		 * @return bool
+		 */
+		public function is_widget_output() {
+			return empty( $this->options['output_types'] ) || in_array( 'widget', $this->options['output_types'] );
+		}
+
+		/**
+		 * Remove block/shortcode only classes from the WP widget list.
+		 *
+		 * These are not real widgets and have no name or id_base. Plugins that
+		 * read the widget list (like SeedProd) can break on the empty name.
+		 * The block and shortcode are set up in the constructor, so they keep working.
+		 *
+		 * @since 1.2.38
+		 *
+		 * @return void
+		 */
+		public static function remove_non_widgets() {
+			global $wp_widget_factory;
+
+			if ( empty( $wp_widget_factory->widgets ) ) {
+				return;
+			}
+
+			foreach ( $wp_widget_factory->widgets as $key => $widget ) {
+				if ( $widget instanceof WP_Super_Duper && ! $widget->is_widget_output() ) {
+					unset( $wp_widget_factory->widgets[ $key ] );
+				}
 			}
 		}
 
@@ -291,32 +329,34 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 		 * @return string
 		 */
 		public static function get_picker( $editor_id = '' ) {
+			global $sd_widgets;
 
-			ob_start();
+			if ( wp_doing_ajax() ) {
+				check_ajax_referer( 'super_duper_picker', '_ajax_nonce' );
+			}
+
 			if ( isset( $_POST['editor_id'] ) ) {
-				$editor_id = esc_attr( $_POST['editor_id'] );
+				$editor_id = sanitize_text_field( wp_unslash( $_POST['editor_id'] ) );
 			} elseif ( isset( $_REQUEST['et_fb'] ) ) {
 				$editor_id = 'main_content_content_vb_tiny_mce';
 			}
 
-			global $sd_widgets;
+			ksort( $sd_widgets );
 
-//			print_r($sd_widgets);exit;
+			ob_start();
 			?>
-
 			<div class="sd-shortcode-left-wrap">
 				<?php
-				ksort( $sd_widgets );
-				//				print_r($sd_widgets);exit;
 				if ( ! empty( $sd_widgets ) ) {
 					echo '<select class="widefat" onchange="sd_get_shortcode_options(this);">';
 					echo "<option>" . __( 'Select shortcode', 'ayecode-connect' ) . "</option>";
 					foreach ( $sd_widgets as $shortcode => $class ) {
-						if(!empty($class['output_types']) && !in_array('shortcode', $class['output_types'])){ continue; }
-						echo "<option value='" . esc_attr( $shortcode ) . "'>" . esc_attr( $shortcode ) . " (" . esc_attr( $class['name'] ) . ")</option>";
+						if ( ! empty( $class['output_types'] ) && ! in_array( 'shortcode', $class['output_types'] ) ) {
+							continue;
+						}
+						echo "<option value='" . esc_attr( $shortcode ) . "'>" . esc_html( $shortcode ) . " (" . esc_html( $class['name'] ) . ")</option>";
 					}
 					echo "</select>";
-
 				}
 				?>
 				<div class="sd-shortcode-settings"></div>
@@ -325,9 +365,9 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 				<textarea id='sd-shortcode-output' disabled></textarea>
 				<div id='sd-shortcode-output-actions'>
 					<?php if ( $editor_id != '' ) { ?>
-						<button class="button sd-insert-shortcode-button" onclick="sd_insert_shortcode(<?php if ( ! empty( $editor_id ) ) { echo "'" . $editor_id . "'"; } ?>)"><?php esc_html_e( 'Insert shortcode', 'ayecode-connect' ); ?></button>
+						<button class="button sd-insert-shortcode-button" onclick="sd_insert_shortcode(<?php if ( ! empty( $editor_id ) ) { echo "'" . esc_js( $editor_id ) . "'"; } ?>)"><?php esc_html_e( 'Insert Shortcode', 'ayecode-connect' ); ?></button> 
 					<?php } ?>
-					<button class="button" onclick="sd_copy_to_clipboard()"><?php esc_html_e( 'Copy shortcode' ); ?></button>
+					<button class="button" onclick="sd_copy_to_clipboard()"><?php esc_html_e( 'Copy Shortcode', 'ayecode-connect' ); ?></button>
 				</div>
 			</div>
 			<?php
@@ -389,7 +429,7 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 		public static function get_widget_settings() {
 			global $sd_widgets;
 
-			$shortcode = isset( $_REQUEST['shortcode'] ) && $_REQUEST['shortcode'] ? sanitize_title_with_dashes( $_REQUEST['shortcode'] ) : '';
+			$shortcode = isset( $_REQUEST['shortcode'] ) && $_REQUEST['shortcode'] ? sanitize_title_with_dashes( wp_unslash( $_REQUEST['shortcode'] ) ) : '';
 			if ( ! $shortcode ) {
 				wp_die();
 			}
@@ -408,7 +448,7 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 			ob_start();
 			$widget->form( array() );
 			$form = ob_get_clean();
-			echo "<form id='$shortcode'>" . $form . "<div class=\"widget-control-save\"></div></form>";
+			echo "<form id='" . esc_attr( $shortcode ) . "'>" . $form . "<div class=\"widget-control-save\"></div></form>";
 			echo "<style>" . $widget->widget_css() . "</style>";
 			echo "<script>" . $widget->widget_js() . "</script>";
 			?>
@@ -596,7 +636,8 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 			<style>
 				.sd-shortcode-left-wrap {
 					float: left;
-					width: 60%;
+					width: calc(60% - .75rem);
+					padding-top: .75rem;
 				}
 
 				.sd-shortcode-left-wrap .gd-help-tip {
@@ -691,7 +732,8 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 
 				.sd-shortcode-right-wrap {
 					float: right;
-					width: 35%;
+					width: 40%;
+					padding-top: .75rem;
 				}
 
 				#sd-shortcode-output {
@@ -703,11 +745,9 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 					padding: 2px 6px;
 					line-height: 1.4;
 					resize: vertical;
-				}
-
-				#sd-shortcode-output {
 					height: 250px;
 					width: 100%;
+					margin-bottom: .75rem;
 				}
 
 				<?php if ( function_exists( 'generate_sections_sections_metabox' ) ) { ?>
@@ -1206,7 +1246,7 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 						jQuery($this).data('sd-widget-enabled', true);
 					}
 
-					var $button = '<button title="<?php _e( 'Advanced Settings', 'ayecode-connect' );?>" style="line-height: 28px;" class="button button-primary right sd-advanced-button" onclick="sd_toggle_advanced(this);return false;"><span class="dashicons dashicons-admin-settings" style="width: 28px;font-size: 28px;"></span></button>';
+					var $button = '<button title="<?php esc_attr_e( 'Advanced Settings', 'ayecode-connect' );?>" style="line-height:1.5rem;margin:.5rem 0 0 0!important;" class="button button-primary right sd-advanced-button" onclick="sd_toggle_advanced(this);return false;"><span class="dashicons dashicons-admin-settings" style="width:1.5rem;font-size:1.5rem;height:1.5rem;line-height:1.5rem;margin:0;padding:0"></span></button>';
 					var form = $form ? $form : jQuery($this).parents('' + $selector + '');
 
 					if (jQuery($this).val() == '1' && jQuery(form).find('.sd-advanced-button').length == 0) {
@@ -1800,9 +1840,14 @@ if ( ! class_exists( 'WP_Super_Duper' ) ) {
 		 * @since 1.0.4 Added block_wrap property which will set the block wrapping output element ie: div, span, p or empty for no wrap.
 		 */
 		public function block() {
-			global $sd_is_js_functions_loaded, $aui_bs5;
+			global $wp_version, $sd_is_js_functions_loaded, $aui_bs5;
 
-			$show_advanced = $this->block_show_advanced();
+			$show_advanced     = $this->block_show_advanced();
+			$block_api_version = version_compare( $wp_version, '6.9', '>=' ) ? 3 : 2; // Block apiVersion
+
+			if ( isset( $this->options['block-api-version'] ) && absint( $this->options['block-api-version'] ) > 0 ) {
+				$block_api_version = absint( $this->options['block-api-version'] );
+			}
 
 			ob_start();
 			?>
@@ -2565,7 +2610,7 @@ jQuery(function() {
 					 *                             registered; otherwise `undefined`.
 					 */
 					registerBlockType('<?php echo str_replace( "_", "-", sanitize_title_with_dashes( $this->options['textdomain'] ) . '/' . sanitize_title_with_dashes( $this->options['class_name'] ) );  ?>', { // Block name. Block names must be string that contains a namespace prefix. Example: my-plugin/my-custom-block.
-						apiVersion: <?php echo isset($this->options['block-api-version']) ? absint($this->options['block-api-version']) : 2 ; ?>,
+						apiVersion: <?php echo absint( $block_api_version ); ?>,
 						title: '<?php echo addslashes( $this->options['name'] ); ?>', // Block title.
 						description: '<?php echo addslashes( $this->options['widget_ops']['description'] )?>', // Block title.
 						icon: <?php echo $this->get_block_icon( $this->options['block-icon'] );?>,//'<?php echo isset( $this->options['block-icon'] ) ? esc_attr( $this->options['block-icon'] ) : 'shield-alt';?>', // Block icon from Dashicons → https://developer.wordpress.org/resource/dashicons/.
@@ -3139,7 +3184,7 @@ const { deviceType } = typeof wp.data.useSelect !== 'undefined' ? wp.data.useSel
 									if ( $show_advanced ) {
 									?>
 									el('div', {
-											style: {'padding-left': '16px','padding-right': '16px'}
+											style: {'paddingLeft': '16px','paddingRight': '16px'}
 										},
 										el(
 											wp.components.ToggleControl,
@@ -5053,11 +5098,11 @@ wp.data.select('core/edit-post').__experimentalGetPreviewDeviceType();
 		/**
 		 * Encode shortcodes tags.
 		 *
+		 * @since 1.0.28
+		 *
 		 * @param string $content Content to search for shortcode tags.
 		 *
-*@return string Content with shortcode tags removed.
-		 *@since 1.0.28
-		 *
+		 * @return string Content with shortcode tags removed.
 		 */
 		public function encode_shortcodes( $content ) {
 			// Avoids existing encoded tags.
@@ -5091,11 +5136,11 @@ wp.data.select('core/edit-post').__experimentalGetPreviewDeviceType();
 		/**
 		 * Remove encoded shortcod tags.
 		 *
+		 * @since 1.0.28
+		 *
 		 * @param string $content Content to search for shortcode tags.
 		 *
-*@return string Content with decoded shortcode tags.
-		 *@since 1.0.28
-		 *
+		 * @return string Content with decoded shortcode tags.
 		 */
 		public function decode_shortcodes( $content ) {
 			$trans   = array(

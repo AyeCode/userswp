@@ -270,7 +270,7 @@ function uwp_get_user_badge($args){
 	}
 
 	// If not then we run the standard output.
-	if ( empty( $output ) ) {
+	if ( empty( $output ) && ! empty( $field ) ) {
 		$search = $args['search'];
 		$match_found = $match_field === '' ? true : false;
 		$is_date = ( isset( $field->field_type ) && $field->field_type == 'datepicker' ) ? true : false;
@@ -381,10 +381,16 @@ function uwp_get_user_badge($args){
 			if ( empty( $badge ) && empty($args['icon_class']) ) {
 				$badge = isset($field->site_title) ? $field->site_title : '';
 			}
-			if( !empty( $badge ) && $badge = str_replace("%%input%%", $match_value,$badge) ){
+			// Decode entities in the admin-authored template text now, before any
+			// untrusted user values are substituted in below. Decoding after
+			// substitution would undo the escaping applied to those values.
+			if ( ! empty( $badge ) ) {
+				$badge = wp_specialchars_decode( $badge, ENT_QUOTES );
+			}
+			if( !empty( $badge ) && $badge = str_replace("%%input%%", esc_html( (string) $match_value ), $badge) ){
 				// will be replace in condition check
 			}
-			if( !empty( $badge ) && $user_id && $badge = str_replace("%%profile_url%%", uwp_build_profile_tab_url($user_id),$badge) ){
+			if( !empty( $badge ) && $user_id && $badge = str_replace("%%profile_url%%", esc_url( uwp_build_profile_tab_url($user_id) ),$badge) ){
 				// will be replace in condition check
 			}
 
@@ -429,7 +435,7 @@ function uwp_get_user_badge($args){
 				$new_window = ' target="_blank" ';
 			}
 
-			$badge = ! empty( $badge ) ? __( wp_specialchars_decode( $badge, ENT_QUOTES ), 'userswp' ) : '';
+			$badge = ! empty( $badge ) ? __( $badge, 'userswp' ) : '';
 
 			// phone & email link
 			if ( ! empty( $field ) && ! empty( $field->field_type ) && ! empty( $args['link'] ) && strpos( $args['link'], 'http' ) !== 0 ) {
@@ -447,6 +453,20 @@ function uwp_get_user_badge($args){
 			}
 
 			$badge = apply_filters( 'uwp_user_badge_output_badge', $badge, $match_value, $match_field, $args, $user, $field );
+
+			$badge = ! empty( $badge ) ? wp_kses_post( $badge ) : '';
+
+			// Popover and hover content are also rendered as HTML.
+			foreach ( array( 'popover_title', 'popover_text', 'hover_content' ) as $html_arg ) {
+				if ( ! empty( $args[ $html_arg ] ) ) {
+					$args[ $html_arg ] = wp_kses_post( $args[ $html_arg ] );
+				}
+			}
+
+			// Block unsafe link protocols such as javascript:.
+			if ( ! empty( $args['link'] ) && $args['link'] !== '#' && $args['link'] !== 'javascript:void(0)' && $args['link'] !== 'javascript:void(0);' ) {
+				$args['link'] = esc_url( $args['link'] );
+			}
 
 			$btn_class = 'border-0 align-middle uwp-badge';
 			// color
@@ -512,7 +532,7 @@ function uwp_get_user_badge($args){
 				$btn_args['hover_content'] = $args['hover_content'];
 			}
 			if(!empty($args['hover_icon'])){
-				$btn_args['hover_icon'] = $args['hover_icon'];
+				$btn_args['hover_icon'] = sanitize_text_field( $args['hover_icon'] );
 			}
 
 			// style
@@ -596,6 +616,9 @@ function uwp_replace_variables($text, $user_id = ''){
 			foreach($user_data as $key => $val) {
 				if ( ! in_array( $key, $excluded_fields ) ) {
 					$val  = apply_filters( 'uwp_replace_variables_' . $key, $val, $text );
+					if ( is_scalar( $val ) ) {
+						$val = esc_html( (string) $val );
+					}
 					$text = str_replace( '%%' . $key . '%%', $val, $text );
 				}
 			}

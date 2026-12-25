@@ -220,6 +220,14 @@ class UsersWP_Forms {
 			return new WP_Error( 'invalid_image', __( 'Invalid image url.', 'userswp' ) );
 		}
 
+		// Only allow cropping the image the current user just uploaded (normalized like $image_url).
+		$pending_key = '_uwp_pending_' . $type . '_upload';
+		$pending_url = get_user_meta( get_current_user_id(), $pending_key, true );
+		$pending_url = $pending_url ? str_replace( array( 'https://', 'http://' ), '', $this->normalize_url( esc_url( $pending_url ) ) ) : '';
+		if ( empty( $pending_url ) || $pending_url !== $_image_url ) {
+			return new WP_Error( 'crop_session_expired', __( 'Your image upload could not be verified. Please upload the image again.', 'userswp' ) );
+		}
+
 		$filetype = wp_check_filetype( $image_url );
 
 		if ( empty( $filetype['ext'] ) ) {
@@ -282,6 +290,13 @@ class UsersWP_Forms {
 			}
 
 			$cropped = uwp_resizeThumbnailImage( $thumb_image_location, $image_path, $x, $y, $w, $h, $scale );
+
+			// Resize returns a path even on failure; bail before touching meta or files so the crop can be retried.
+			clearstatcache( true, $thumb_image_location );
+			if ( ! is_file( $thumb_image_location ) ) {
+				return new WP_Error( 'crop_failed', __( 'Could not crop the image. Please try again.', 'userswp' ) );
+			}
+
 			$cropped = str_replace( $upload_path, $upload_url, $cropped );
 
 			// Remove previous avatar/banner
@@ -298,11 +313,32 @@ class UsersWP_Forms {
 				uwp_update_usermeta( $user_id, 'banner_thumb', $cropped );
 			}
 
-			if ( $unlink_img && $unlink_img != $thumb_image_location && is_file( $unlink_img ) && file_exists( $unlink_img ) ) {
-				@unlink( $unlink_img );
-				$unlink_ori_img = str_replace( '_uwp_' . $type . '_thumb' . '.', '.', $unlink_img );
-				if ( is_file( $unlink_ori_img ) && file_exists( $unlink_ori_img ) ) {
-					@unlink( $unlink_ori_img );
+			$original_key  = '_uwp_' . $type . '_original';
+			$prev_original = get_user_meta( $user_id, $original_key, true );
+
+			delete_user_meta( get_current_user_id(), $pending_key );
+			$relative_original = ltrim( wp_normalize_path( str_replace( wp_normalize_path( untrailingslashit( $upload_path ) ), '', wp_normalize_path( $image_path ) ) ), '/' );
+			update_user_meta( $user_id, $original_key, $relative_original );
+
+			// Enforce containment inside uploads before deleting, matching upload_file_remove().
+			$real_upload_path = realpath( $upload_path );
+			$real_unlink_img  = $unlink_img ? realpath( $unlink_img ) : false;
+
+			if ( $real_upload_path && $real_unlink_img && realpath( $thumb_image_location ) !== $real_unlink_img
+				&& false !== strpos( basename( $real_unlink_img ), $thumb_postfix . '.' )
+				&& 0 === strpos( $real_unlink_img, $real_upload_path . DIRECTORY_SEPARATOR )
+				&& is_file( $real_unlink_img ) ) {
+				wp_delete_file( $real_unlink_img );
+
+				// Delete the previous source only if it is the exact file this user cropped.
+				$unlink_ori_img      = str_replace( $thumb_postfix . '.', '.', $real_unlink_img );
+				$real_unlink_ori_img = realpath( $unlink_ori_img );
+				$expected_original   = $prev_original ? realpath( untrailingslashit( $upload_path ) . '/' . $prev_original ) : false;
+				if ( $expected_original && $real_unlink_ori_img && $expected_original === $real_unlink_ori_img
+					&& realpath( $image_path ) !== $real_unlink_ori_img
+					&& 0 === strpos( $real_unlink_ori_img, $real_upload_path . DIRECTORY_SEPARATOR )
+					&& is_file( $real_unlink_ori_img ) ) {
+					wp_delete_file( $real_unlink_ori_img );
 				}
 			}
 		}
@@ -389,6 +425,11 @@ class UsersWP_Forms {
 			uwp_update_usermeta( $user_id, 'banner_thumb', '' );
 		} else {
 			// Do nothing
+		}
+
+		if ( in_array( $type, array( 'avatar', 'banner' ), true ) ) {
+			delete_user_meta( $user_id, '_uwp_' . $type . '_original' );
+			delete_user_meta( get_current_user_id(), '_uwp_pending_' . $type . '_upload' );
 		}
 
 		if ( is_admin() ) {
@@ -939,7 +980,7 @@ class UsersWP_Forms {
 					);
 					$response = array(
 						'message'  => $message,
-						'redirect' => $redirect_to,
+						'redirect' => $redirect_to ? wp_validate_redirect( $redirect_to, home_url( '/' ) ) : '', // the JS follows it, so the same host check as wp_safe_redirect(); empty means reload
 					);
 					wp_send_json_success( $response );
 				} else {
@@ -1081,7 +1122,7 @@ class UsersWP_Forms {
 		}
 
 		if ( isset( $_REQUEST['redirect_to'] ) && ! empty( $_REQUEST['redirect_to'] ) ) {
-			$redirect_to = esc_url_raw( $_REQUEST['redirect_to'] );
+			$redirect_to = esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) );
 		} elseif ( isset( $data['redirect_to'] ) && ! empty( $data['redirect_to'] ) ) {
 			$redirect_to = esc_url_raw( $data['redirect_to'] );
 		} elseif ( isset( $redirect_page_id ) && (int) $redirect_page_id > 0 ) {
@@ -1093,7 +1134,7 @@ class UsersWP_Forms {
 			}
 			$redirect_to = get_permalink( $redirect_page_id );
 		} elseif ( isset( $redirect_page_id ) && (int) $redirect_page_id == - 1 && wp_get_referer() ) {
-			$redirect_to = esc_url( wp_get_referer() );
+			$redirect_to = esc_url_raw( wp_get_referer() );
 		} elseif ( isset( $redirect_page_id ) && (int) $redirect_page_id == - 2 && $custom_url ) {
 			$redirect_to = $custom_url;
 		} else {
@@ -1176,6 +1217,9 @@ class UsersWP_Forms {
 		if ( wp_doing_ajax() && isset( $wp2fa ) && ! empty( $wp2fa ) ) {
 			remove_action( 'wp_login', array( $wp2fa->login, 'wp_login' ), 20 );
 		}
+		if ( wp_doing_ajax() && class_exists( '\WP2FA\Authenticator\Login' ) ) {
+			remove_action( 'wp_login', array( 'WP2FA\Authenticator\Login', 'wp_login' ), 20 );
+		}
 
 		$user = wp_signon(
 			array(
@@ -1186,8 +1230,12 @@ class UsersWP_Forms {
 		);
 
 		add_action( 'authenticate', 'gglcptch_login_check', 21, 1 );
+		if ( wp_doing_ajax() && class_exists( '\WP2FA\Authenticator\Login' ) ) {
+			add_action( 'wp_login', array( 'WP2FA\Authenticator\Login', 'wp_login' ), 20, 2 );
+		}
 
-		if ( wp_doing_ajax() && ! is_wp_error( $user ) && isset( $wp2fa ) && ! empty( $wp2fa ) ) {
+		$wp2fa_available = ( isset( $wp2fa ) && ! empty( $wp2fa ) ) || class_exists( '\WP2FA\Authenticator\Login' );
+		if ( wp_doing_ajax() && ! is_wp_error( $user ) && $wp2fa_available ) {
 
 			$two_fa = $this->check_2fa( $user );
 			if ( isset( $two_fa ) && ! empty( $two_fa ) ) {
@@ -1207,6 +1255,18 @@ class UsersWP_Forms {
                         )
                     );
 				}
+			}
+		}
+
+		if ( wp_doing_ajax() && is_wp_error( $user ) && $this->wordfence_2fa_available() ) {
+			$wfls_2fa = $this->check_wordfence_2fa( $user, $result );
+			if ( ! empty( $wfls_2fa ) ) {
+				wp_send_json_success(
+                    array(
+						'html'   => $wfls_2fa,
+						'is_2fa' => true,
+                    )
+                );
 			}
 		}
 
@@ -1236,6 +1296,7 @@ class UsersWP_Forms {
 				$redirect_to = '';
 			    if ( 1 == uwp_get_option( 'login_modal_enable_redirect' ) ) {
 				    $redirect_to = $this->get_login_redirect_url( $data, $user );
+				    $redirect_to = $redirect_to ? wp_validate_redirect( $redirect_to, home_url( '/' ) ) : ''; // the JS follows it, so the same host check as wp_safe_redirect(); empty means reload
                 }
 				wp_send_json_success(
                     array(
@@ -1252,10 +1313,6 @@ class UsersWP_Forms {
 	}
 
 	public function check_2fa( $user ) {
-		if ( 1 == uwp_get_option( 'disable_wp_2fa' ) ) {
-			return;
-		}
-
 		if ( ! $user ) {
 			$user = wp_get_current_user();
 		}
@@ -1266,11 +1323,27 @@ class UsersWP_Forms {
 		if ( ! \WP2FA\Admin\Helpers\User_Helper::is_user_using_two_factor( $user->ID ) ) {
 			return;
 		}
+
 		// Invalidate the current login session to prevent from being re-used.
 		\WP2FA\Authenticator\Login::destroy_current_session_for_user( $user );
 
 		// Also clear the cookies which are no longer valid.
 		wp_clear_auth_cookie();
+
+		// The AJAX login removes WP 2FA's own wp_login check, so with the integration disabled this form
+		// must not leave a password-only session behind: the user has to log in where WP 2FA asks for the code.
+		if ( 1 == uwp_get_option( 'disable_wp_2fa' ) ) {
+			$errors->add(
+				'uwp_2fa_required',
+				sprintf(
+					/* translators: %s: the standard login page URL. */
+					__( 'Your account uses two-factor authentication. Please <a href="%s">log in on the standard login page</a>.', 'userswp' ),
+					esc_url( wp_login_url() )
+				)
+			);
+
+			return $errors;
+		}
 
 		$login_nonce = \WP2FA\Authenticator\Login::create_login_nonce( $user->ID );
 		if ( ! $login_nonce ) {
@@ -1279,7 +1352,14 @@ class UsersWP_Forms {
 			return $errors;
 		}
 
-		$provider = \WP2FA\Authenticator\Login::get_available_providers_for_user( $user );
+		// No method known to this form: show the fallback below instead of reporting a log in that did not happen.
+		$provider = $this->get_wp2fa_provider_for_user( $user );
+		if ( ! is_string( $provider ) ) {
+			$provider = '';
+		}
+
+		// Carry the "Remember Me" choice of the password step over to the code step.
+		$rememberme = ! empty( $_POST['remember_me'] ) && 'forever' === $_POST['remember_me'] ? 1 : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
 		ob_start();
 		?>
@@ -1291,6 +1371,7 @@ class UsersWP_Forms {
 				<input type="hidden" name="uwp-auth-id" id="uwp-auth-id" value="<?php echo esc_attr( $user->ID ); ?>"/>
 				<input type="hidden" name="wp-auth-nonce" id="wp-auth-nonce"
 						value="<?php echo esc_attr( $login_nonce['key'] ); ?>"/>
+				<input type="hidden" name="rememberme" value="<?php echo esc_attr( $rememberme ); ?>"/>
 				<?php
 
 				// Check to see what provider is set and give the relevant authentication page.
@@ -1323,7 +1404,10 @@ class UsersWP_Forms {
 				} elseif ( 'email' === $provider ) {
 					$has_token = \WP2FA\Authenticator\Authentication::user_has_token( $user->ID );
 					if ( empty( $has_token ) || ! $has_token ) {
+						// WP 2FA stops AJAX requests without its setup wizard nonce with a 400 error, so send the code as a normal request.
+						add_filter( 'wp_doing_ajax', '__return_false', PHP_INT_MAX );
 						\WP2FA\Admin\Setup_Wizard::send_authentication_setup_email( $user->ID );
+						remove_filter( 'wp_doing_ajax', '__return_false', PHP_INT_MAX );
 					}
 					?>
 					<p><?php esc_html_e( 'Please enter the 2FA verification code sent to your email address to login:', 'userswp' ); ?></p>
@@ -1332,7 +1416,7 @@ class UsersWP_Forms {
                         array( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 						'type'             => 'tel',
 						'id'               => 'authcode',
-						'name'             => 'wp-2fa-email-code',
+						'name'             => 'authcode',
 						'placeholder'      => esc_attr__( 'Verification Code', 'userswp' ),
 						'value'            => '',
 						'label'            => esc_html__( 'Verification Code', 'userswp' ),
@@ -1362,14 +1446,19 @@ class UsersWP_Forms {
 						'content' => esc_html__( 'Resend Code', 'userswp' ),
                         )
                     );
-
+				} else {
+					// This form cannot verify this method (e.g. passkeys): WP 2FA verifies it on the standard login page.
+					?>
+					<p><?php esc_html_e( 'Your account uses a two-factor method that is not supported by this form.', 'userswp' ); ?></p>
+					<p><a href="<?php echo esc_url( wp_login_url() ); ?>" class="btn btn-primary btn-block"><?php esc_html_e( 'Log in on the standard login page', 'userswp' ); ?></a></p>
+					<?php
 				}
 				?>
 			</form>
 		</div>
 
 		<?php
-		$codes_remaining = \WP2FA\Authenticator\Backup_Codes::codes_remaining_for_user( $user );
+		$codes_remaining = $this->get_wp2fa_backup_codes_remaining( $user );
 		if ( isset( $codes_remaining ) && $codes_remaining > 0 ) {
 			?>
 			<div class="uwp-2fa-methods-wrap" style="display:none;">
@@ -1380,6 +1469,7 @@ class UsersWP_Forms {
 							value="<?php echo esc_attr( $user->ID ); ?>"/>
 					<input type="hidden" name="wp-auth-nonce" id="wp-auth-nonce"
 							value="<?php echo esc_attr( $login_nonce['key'] ); ?>"/>
+					<input type="hidden" name="rememberme" value="<?php echo esc_attr( $rememberme ); ?>"/>
 					<div class="uwp-backup-fields">
 						<?php
 						echo aui()->input(
@@ -1427,132 +1517,606 @@ class UsersWP_Forms {
 		return ob_get_clean();
 	}
 
+	/**
+	 * Checks if the Wordfence Login Security module (2FA) is available.
+	 *
+	 * @since       1.2.5
+	 * @package     userswp
+	 *
+	 * @return bool
+	 */
+	public function wordfence_2fa_available() {
+		return class_exists( '\WordfenceLS\Controller_Users' ) && class_exists( '\WordfenceLS\Controller_TOTP' );
+	}
+
+	/**
+	 * Checks whether Wordfence's 2FA requires a verification code for the
+	 * failed login attempt and, if so, returns the markup for the code entry form.
+	 *
+	 * @since       1.2.5
+	 * @package     userswp
+	 *
+	 * @param WP_Error $error  The error returned by wp_signon().
+	 * @param array    $result The validated login fields (username/password).
+	 *
+	 * @return string|void The 2FA form markup, or nothing if not applicable.
+	 */
+	public function check_wordfence_2fa( $error, $result ) {
+		if ( 1 == uwp_get_option( 'disable_wordfence_2fa' ) ) {
+			return;
+		}
+
+		if ( ! $this->wordfence_2fa_available() ) {
+			return;
+		}
+
+		if ( ! is_wp_error( $error ) || 'wfls_twofactor_required' !== $error->get_error_code() ) {
+			return;
+		}
+
+		$username = ! empty( $result['username'] ) ? $result['username'] : '';
+		if ( empty( $username ) ) {
+			return;
+		}
+
+		$user = is_email( $username ) ? get_user_by( 'email', $username ) : get_user_by( 'login', $username );
+		if ( ! $user ) {
+			return;
+		}
+
+		if ( ! \WordfenceLS\Controller_Users::shared()->has_2fa_active( $user ) ) {
+			return;
+		}
+
+		if ( \WordfenceLS\Controller_Users::shared()->has_remembered_2fa( $user ) ) {
+			return;
+		}
+
+		$login_nonce = wp_create_nonce( 'uwp-wfls-2fa-' . $user->ID );
+
+		ob_start();
+		?>
+
+		<div class="uwp-2fa-methods-wrap">
+			<form name="validate_2fa_form" id="validate_2fa_form" class="validate_2fa_form" action="" method="post"
+					autocomplete="off">
+				<input type="hidden" name="provider" id="provider" value="wordfence"/>
+				<input type="hidden" name="uwp-auth-id" id="uwp-auth-id" value="<?php echo esc_attr( $user->ID ); ?>"/>
+				<input type="hidden" name="wp-auth-nonce" id="wp-auth-nonce"
+						value="<?php echo esc_attr( $login_nonce ); ?>"/>
+				<input type="hidden" name="rememberme" value="<?php echo ( ! empty( $_POST['remember_me'] ) && 'forever' === $_POST['remember_me'] ) ? 1 : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing ?>"/>
+
+				<p><?php esc_html_e( 'Please enter the authentication code from your two-factor authentication app, or a recovery code, to login:', 'userswp' ); ?></p>
+
+				<?php
+				echo aui()->input(
+                    array( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						'type'             => 'text',
+						'id'               => 'authcode',
+						'name'             => 'authcode',
+						'placeholder'      => esc_attr__( 'Authentication Code', 'userswp' ),
+						'value'            => '',
+						'label'            => esc_html__( 'Authentication Code', 'userswp' ),
+						'extra_attributes' => array(
+                        'autocomplete' => 'one-time-code',
+                        ),
+                    )
+                );
+
+				echo aui()->button(
+                    array( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						'type'    => 'submit',
+						'class'   => 'btn btn-primary btn-block text-uppercase uwp-2fa-submit',
+						'name'    => 'submit',
+						'icon'    => '',
+						'content' => esc_html__( 'Log In', 'userswp' ),
+                    )
+                );
+				?>
+			</form>
+		</div>
+
+		<?php
+		return ob_get_clean();
+	}
+
+	public function get_wp2fa_provider_for_user( $user ) {
+		if ( class_exists( '\WP2FA\Authenticator\Login' ) && method_exists( '\WP2FA\Authenticator\Login', 'get_available_providers_for_user' ) ) {
+			$provider = \WP2FA\Authenticator\Login::get_available_providers_for_user( $user );
+			if ( is_array( $provider ) ) {
+				$provider = key( $provider );
+			}
+
+			return $provider;
+		}
+
+		if ( class_exists( '\WP2FA\Admin\Helpers\User_Helper' ) && method_exists( '\WP2FA\Admin\Helpers\User_Helper', 'get_enabled_method_for_user' ) ) {
+			return \WP2FA\Admin\Helpers\User_Helper::get_enabled_method_for_user( $user );
+		}
+
+		return '';
+	}
+
+	/**
+	 * The WP 2FA methods the UsersWP 2FA form can verify.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @return array
+	 */
+	public function get_wp2fa_supported_providers() {
+		return array( 'totp', 'email', 'backup_codes' );
+	}
+
+	/**
+	 * The WP 2FA methods the user has set up, as WP 2FA reports them.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @param WP_User $user The user.
+	 *
+	 * @return array
+	 */
+	public function get_wp2fa_user_providers( $user ) {
+		$providers = array();
+
+		if ( class_exists( '\WP2FA\Authenticator\Login' ) && method_exists( '\WP2FA\Authenticator\Login', 'get_available_providers_for_user' ) ) {
+			$available = \WP2FA\Authenticator\Login::get_available_providers_for_user( $user );
+
+			if ( is_array( $available ) ) {
+				$providers = array_merge( $providers, array_keys( $available ) );
+			} elseif ( is_string( $available ) && '' !== $available ) {
+				$providers[] = $available;
+			}
+		}
+
+		if ( class_exists( '\WP2FA\Admin\Helpers\User_Helper' ) && method_exists( '\WP2FA\Admin\Helpers\User_Helper', 'get_enabled_method_for_user' ) ) {
+			$enabled = \WP2FA\Admin\Helpers\User_Helper::get_enabled_method_for_user( $user );
+
+			if ( is_string( $enabled ) && '' !== $enabled ) {
+				$providers[] = $enabled;
+			}
+		}
+
+		$providers = array_filter( array_map( 'strval', $providers ) );
+
+		return array_values( array_unique( $providers ) );
+	}
+
+	/**
+	 * Checks whether a 2FA method submitted on the UsersWP form may be used for the user.
+	 *
+	 * It must be a method this form can verify, and the user's own method, or backup codes
+	 * when the user has some left.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @param WP_User $user     The user.
+	 * @param string  $provider The submitted method.
+	 *
+	 * @return bool
+	 */
+	public function is_wp2fa_provider_allowed_for_user( $user, $provider ) {
+		if ( ! is_string( $provider ) || '' === $provider || ! in_array( $provider, $this->get_wp2fa_supported_providers(), true ) ) {
+			return false;
+		}
+
+		if ( 'backup_codes' === $provider ) {
+			return (int) $this->get_wp2fa_backup_codes_remaining( $user ) > 0;
+		}
+
+		return in_array( $provider, $this->get_wp2fa_user_providers( $user ), true );
+	}
+
+	public function get_wp2fa_backup_codes_remaining( $user ) {
+		if ( class_exists( '\WP2FA\Methods\Backup_Codes' ) && method_exists( '\WP2FA\Methods\Backup_Codes', 'codes_remaining_for_user' ) ) {
+			return \WP2FA\Methods\Backup_Codes::codes_remaining_for_user( $user );
+		}
+
+		if ( class_exists( '\WP2FA\Authenticator\Backup_Codes' ) && method_exists( '\WP2FA\Authenticator\Backup_Codes', 'codes_remaining_for_user' ) ) {
+			return \WP2FA\Authenticator\Backup_Codes::codes_remaining_for_user( $user );
+		}
+
+		return 0;
+	}
+
+	public function validate_wp2fa_totp_authentication( $user ) {
+		if ( class_exists( '\WP2FA\Methods\TOTP' ) && method_exists( '\WP2FA\Methods\TOTP', 'validate_totp_authentication' ) ) {
+			return \WP2FA\Methods\TOTP::validate_totp_authentication( $user );
+		}
+
+		if ( class_exists( '\WP2FA\Authenticator\Login' ) && method_exists( '\WP2FA\Authenticator\Login', 'validate_totp_authentication' ) ) {
+			return \WP2FA\Authenticator\Login::validate_totp_authentication( $user );
+		}
+
+		return false;
+	}
+
+	public function validate_wp2fa_email_authentication( $user ) {
+		if ( class_exists( '\WP2FA\Authenticator\Login' ) && method_exists( '\WP2FA\Authenticator\Login', 'validate_email_authentication' ) ) {
+			return \WP2FA\Authenticator\Login::validate_email_authentication( $user );
+		}
+
+		if ( class_exists( '\WP2FA\Authenticator\Authentication' ) && method_exists( '\WP2FA\Authenticator\Authentication', 'validate_token' ) && isset( $_REQUEST['authcode'] ) ) {
+			return \WP2FA\Authenticator\Authentication::validate_token( $user, sanitize_text_field( wp_unslash( $_REQUEST['authcode'] ) ) );
+		}
+
+		return false;
+	}
+
+	public function validate_wp2fa_backup_codes( $user ) {
+		if ( class_exists( '\WP2FA\Methods\Backup_Codes' ) && method_exists( '\WP2FA\Methods\Backup_Codes', 'validate_backup_codes' ) ) {
+			return \WP2FA\Methods\Backup_Codes::validate_backup_codes( $user );
+		}
+
+		if ( class_exists( '\WP2FA\Authenticator\Backup_Codes' ) && method_exists( '\WP2FA\Authenticator\Backup_Codes', 'validate_backup_codes' ) ) {
+			return \WP2FA\Authenticator\Backup_Codes::validate_backup_codes( $user );
+		}
+
+		return false;
+	}
+
+	/**
+	 * Validates the Wordfence 2FA code submitted from the uwp-2fa form and,
+	 * if valid, completes the login by setting the auth cookie.
+	 *
+	 * @since       1.2.5
+	 * @package     userswp
+	 *
+	 * @param WP_User $user The user attempting to complete 2FA login.
+	 *
+	 * @return void
+	 */
+	public function process_login_wordfence_2fa( $user ) {
+		if ( ! $this->wordfence_2fa_available() ) {
+			$message = aui()->alert(
+				array(
+					'type'    => 'error',
+					'content' => __( 'Invalid request! Please try again.', 'userswp' ),
+				)
+			);
+
+			wp_send_json_error( array( 'message' => $message ) );
+		}
+
+		$nonce = ( isset( $_POST['wp-auth-nonce'] ) ) ? sanitize_textarea_field( wp_unslash( $_POST['wp-auth-nonce'] ) ) : '';
+
+		if ( ! wp_verify_nonce( $nonce, 'uwp-wfls-2fa-' . $user->ID ) ) {
+			$message = aui()->alert(
+				array(
+					'type'    => 'error',
+					'content' => __( 'Invalid request! Please try again.', 'userswp' ),
+				)
+			);
+
+			wp_send_json_error( array( 'message' => $message ) );
+		}
+
+		$code = isset( $_POST['authcode'] ) ? sanitize_text_field( wp_unslash( $_POST['authcode'] ) ) : '';
+
+		if ( empty( $code ) || true !== \WordfenceLS\Controller_TOTP::shared()->validate_2fa( $user, $code ) ) {
+			do_action( 'wp_login_failed', $user->user_login, new WP_Error( 'invalid_2fa_code', __( 'Invalid verification code.', 'userswp' ) ) );
+
+			$message = aui()->alert(
+				array(
+					'type'    => 'error',
+					'content' => __( 'Invalid verification code.', 'userswp' ),
+				)
+			);
+
+			wp_send_json_error( array( 'message' => $message ) );
+		}
+
+		$remember = ( isset( $_REQUEST['rememberme'] ) ) ? filter_var( $_REQUEST['rememberme'], FILTER_VALIDATE_BOOLEAN ) : false;
+
+		// Complete the login the same way wp_signon() would have, now that 2FA has been verified.
+		wp_set_auth_cookie( $user->ID, $remember );
+		wp_set_current_user( $user->ID );
+
+		do_action( 'wp_login', $user->user_login, $user );
+
+		$message = aui()->alert(
+			array(
+				'type'    => 'success',
+				'content' => __( 'Validation successful. Redirecting...', 'userswp' ),
+			)
+		);
+
+		wp_send_json_success( array( 'message' => $message ) );
+	}
+
 	public function process_login_2fa() {
+		global $wp2fa;
+
 		if ( ! isset( $_POST['uwp-auth-id'], $_POST['wp-auth-nonce'] ) ) {
 			return;
 		}
 
 		$auth_id = (int) $_POST['uwp-auth-id'];
 		$user    = get_userdata( $auth_id );
+
 		if ( ! $user ) {
 			$message = aui()->alert(
-                array(
+				array(
 					'type'    => 'error',
 					'content' => __( 'Invalid user data. Please try again.', 'userswp' ),
-                )
+				)
 			);
 
 			wp_send_json_error( array( 'message' => $message ) );
 		}
 
-		global $wp2fa;
+		if ( isset( $_POST['provider'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$provider = sanitize_textarea_field( wp_unslash( $_POST['provider'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		} else {
+			$provider = '';
+		}
+
+		if ( 'wordfence' === $provider ) {
+			$this->process_login_wordfence_2fa( $user );
+
+			return;
+		}
 
 		$nonce = ( isset( $_POST['wp-auth-nonce'] ) ) ? sanitize_textarea_field( wp_unslash( $_POST['wp-auth-nonce'] ) ) : '';
-		if ( true !== \WP2FA\Authenticator\Login::verify_login_nonce( $user->ID, $nonce ) ) {
 
+		if ( true !== \WP2FA\Authenticator\Login::verify_login_nonce( $user->ID, $nonce ) ) {
 			$message = aui()->alert(
-                array(
+				array(
 					'type'    => 'error',
 					'content' => __( 'Invalid request! Please try again.', 'userswp' ),
-                )
+				)
 			);
 
 			wp_send_json_error( array( 'message' => $message ) );
 		}
 
-		if ( isset( $_POST['provider'] ) ) {
-			$provider  = sanitize_textarea_field( wp_unslash( $_POST['provider'] ) );
-			$providers = \WP2FA\Authenticator\Login::get_available_providers_for_user( $user );
-			if ( isset( $providers[ $provider ] ) ) {
-				$provider = $providers[ $provider ];
-			} elseif ( isset( $provider ) ) {
-				$provider = $provider;
-			} else {
-				$provider = $provider;
+		$error = '';
+
+		// Only the methods this form can verify are accepted, and only when the method is the user's own
+		// (or backup codes the user has left). Anything else, such as passkeys, is rejected.
+		if ( ! $this->is_wp2fa_provider_allowed_for_user( $user, $provider ) ) {
+			$error = __( 'Invalid 2FA provider for user.', 'userswp' );
+		}
+
+		if ( ! $error ) {
+			try {
+				$is_enabled = \WP2FA\Admin\Controllers\Settings::is_provider_enabled_for_role( \WP2FA\Admin\Helpers\User_Helper::get_user_role( $user ), $provider );
+
+				if ( ! $is_enabled ) {
+					$error = __( 'Invalid 2FA provider for user.', 'userswp' );
+				}
+			} catch ( \Throwable $e ) {
+				$error = __( 'Invalid 2FA provider for user.', 'userswp' );
 			}
 		}
 
-		// If this is an email login, or if the user failed validation previously, lets send the code to the user.
-		if ( 'email' === $provider && true !== \WP2FA\Authenticator\Login::pre_process_email_authentication( $user ) ) {
-
-		}
-
-		// Validate TOTP.
-		if ( 'totp' === $provider && true !== \WP2FA\Authenticator\Login::validate_totp_authentication( $user ) ) {
-
-			do_action( 'wp_login_failed', $user->user_login );
+		if ( $error ) {
+			do_action( 'wp_login_failed', $user->user_login, new WP_Error( 'invalid_2fa', $error ) );
 
 			$message = aui()->alert(
-                array(
+				array(
 					'type'    => 'error',
-					'content' => __( 'Invalid verification code.', 'userswp' ),
-                )
+					'content' => $error
+				)
 			);
 
 			wp_send_json_error( array( 'message' => $message ) );
 		}
 
-		// Validate Email.
-		if ( 'email' === $provider && true !== \WP2FA\Authenticator\Login::validate_email_authentication( $user ) ) {
+		// Resend the email code when asked. No code is offered, so it is not checked and no attempt is spent.
+		if ( 'email' === $provider && isset( $_REQUEST['wp-2fa-email-code-resend'] ) && 1 == $_REQUEST['wp-2fa-email-code-resend'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			// WP 2FA stops AJAX requests without its setup wizard nonce with a 400 error, so send the code as a normal request.
+			add_filter( 'wp_doing_ajax', '__return_false', PHP_INT_MAX );
 
-			do_action( 'wp_login_failed', $user->user_login );
+			try {
+				\WP2FA\Authenticator\Login::pre_process_email_authentication( $user );
+			} finally {
+				remove_filter( 'wp_doing_ajax', '__return_false', PHP_INT_MAX );
+			}
 
-			if ( isset( $_REQUEST['wp-2fa-email-code-resend'] ) && 1 == $_REQUEST['wp-2fa-email-code-resend'] ) {
+			if ( method_exists( '\WP2FA\Authenticator\Login', 'resend_notice' ) ) {
+				$notice = \WP2FA\Authenticator\Login::resend_notice(); // Escaped by WP 2FA.
+			} else {
+				$notice = esc_html__( 'A new code has been sent.', 'userswp' );
+			}
+
+			$message = aui()->alert(
+				array(
+					'type'    => 'info',
+					'content' => $notice,
+				)
+			);
+
+			wp_send_json_error( array( 'message' => $message ) );
+		}
+
+		// Limit the number of codes that can be tried, as WP 2FA does on its own login page.
+		if ( ! $this->reserve_wp2fa_attempt( $user, $provider ) ) {
+			\WP2FA\Authenticator\Login::delete_login_nonce( $user->ID, $nonce );
+
+			do_action( 'wp_login_failed', $user->user_login, new WP_Error( 'invalid_2fa_code', __( 'Too many verification attempts.', 'userswp' ) ) );
+
+			$message = aui()->alert(
+				array(
+					'type'    => 'error',
+					'content' => $this->get_wp2fa_lock_message( $user ),
+				)
+			);
+
+			wp_send_json_error( array( 'message' => $message ) );
+		}
+
+		// Validate the code. Fail closed: the session is issued only after a successful validation.
+		$is_valid = false;
+
+		switch ( $provider ) {
+			case 'totp':
+				$is_valid = ( true === $this->validate_wp2fa_totp_authentication( $user ) );
+				break;
+			case 'email':
+				$is_valid = ( true === $this->validate_wp2fa_email_authentication( $user ) );
+				break;
+			case 'backup_codes':
+				$is_valid = ( true === $this->validate_wp2fa_backup_codes( $user ) );
+				break;
+		}
+
+		if ( true !== $is_valid ) {
+			do_action( 'wp_login_failed', $user->user_login, new WP_Error( 'invalid_2fa_code', __( 'Invalid verification code.', 'userswp' ) ) );
+
+			// Out of attempts for this password log in: retire it, so the password has to be entered again.
+			$attempts_class = $this->get_wp2fa_attempts_class( $provider );
+			if ( $attempts_class && ! call_user_func( array( $attempts_class, 'check_number_of_attempts' ), $user ) ) {
+				\WP2FA\Authenticator\Login::delete_login_nonce( $user->ID, $nonce );
+
+				if ( method_exists( $attempts_class, 'clear_login_attempts' ) ) {
+					call_user_func( array( $attempts_class, 'clear_login_attempts' ), $user );
+				}
+
 				$message = aui()->alert(
-                    array(
-						'type'    => 'info',
-						'content' => __( 'A new code has been sent.', 'userswp' ),
-                    )
+					array(
+						'type'    => 'error',
+						'content' => esc_html__( 'Too many invalid verification codes. Please log in again.', 'userswp' ),
+					)
 				);
 
 				wp_send_json_error( array( 'message' => $message ) );
+			}
+
+			if ( 'backup_codes' === $provider ) {
+				$message = aui()->alert(
+					array(
+						'type'    => 'error',
+						'content' => __( 'Invalid backup code.', 'userswp' ),
+					)
+				);
 			} else {
 				$message = aui()->alert(
-                    array(
+					array(
 						'type'    => 'error',
 						'content' => __( 'Invalid verification code.', 'userswp' ),
-                    )
+					)
 				);
-
-				wp_send_json_error( array( 'message' => $message ) );
 			}
-		}
-
-		// Backup Codes.
-		if ( 'backup_codes' === $provider && true !== \WP2FA\Authenticator\Login::validate_backup_codes( $user ) ) {
-
-			do_action( 'wp_login_failed', $user->user_login );
-
-			$message = aui()->alert(
-                array(
-					'type'    => 'error',
-					'content' => __( 'Invalid backup code.', 'userswp' ),
-                )
-			);
 
 			wp_send_json_error( array( 'message' => $message ) );
 		}
 
-		\WP2FA\Authenticator\Login::delete_login_nonce( $user->ID );
+		// Retire this log in before issuing the session, so one code cannot be used for two sessions.
+		if ( method_exists( '\WP2FA\Authenticator\Login', 'consume_login_nonce' ) ) {
+			if ( ! \WP2FA\Authenticator\Login::consume_login_nonce( $user->ID, $nonce ) ) {
+				$message = aui()->alert(
+					array(
+						'type'    => 'error',
+						'content' => esc_html__( 'This log in has expired or was already used. Please log in again.', 'userswp' ),
+					)
+				);
 
-		$rememberme = false;
-		$remember   = ( isset( $_REQUEST['rememberme'] ) ) ? filter_var( $_REQUEST['rememberme'], FILTER_VALIDATE_BOOLEAN ) : '';
-		if ( ! empty( $remember ) ) {
-			$rememberme = true;
+				wp_send_json_error( array( 'message' => $message ) );
+			}
+		} else {
+			\WP2FA\Authenticator\Login::delete_login_nonce( $user->ID, $nonce );
 		}
 
-		wp_set_auth_cookie( $user->ID, $rememberme );
+		$rememberme = ( isset( $_REQUEST['rememberme'] ) ) ? filter_var( wp_unslash( $_REQUEST['rememberme'] ), FILTER_VALIDATE_BOOLEAN ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		if ( method_exists( '\WP2FA\Authenticator\Login', 'remember_policy' ) ) {
+			$rememberme = \WP2FA\Authenticator\Login::remember_policy( (bool) $rememberme );
+		}
+
+		if ( method_exists( '\WP2FA\Authenticator\Login', 'finish_second_factor' ) ) {
+			// Clears WP 2FA's attempt counters, sets the auth cookie and fires WP 2FA's user_authenticated action.
+			\WP2FA\Authenticator\Login::finish_second_factor( $user, (bool) $rememberme );
+		} else {
+			if ( class_exists( '\WP2FA\Authenticator\Authentication' ) && method_exists( '\WP2FA\Authenticator\Authentication', 'clear_login_attempts' ) ) {
+				\WP2FA\Authenticator\Authentication::clear_login_attempts( $user );
+			}
+
+			wp_set_auth_cookie( $user->ID, (bool) $rememberme );
+
+			if ( defined( 'WP_2FA_PREFIX' ) ) {
+				do_action( WP_2FA_PREFIX . 'user_authenticated', $user );
+			}
+		}
 
 		do_action( 'two_factor_user_authenticated', $user );
 
 		$message = aui()->alert(
-            array(
+			array(
 				'type'    => 'success',
 				'content' => __( 'Validation successful. Redirecting...', 'userswp' ),
-            )
+			)
 		);
 
 		wp_send_json_success( array( 'message' => $message ) );
+	}
+
+	/**
+	 * Reserves one WP 2FA code attempt for the user before a code is checked.
+	 *
+	 * Uses the WP 2FA attempt limit (WP 2FA 4.2+), or its older per-user counter.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @param WP_User $user     The user.
+	 * @param string  $provider The 2FA method of the code.
+	 *
+	 * @return bool Whether a code may be checked.
+	 */
+	public function reserve_wp2fa_attempt( $user, $provider = '' ) {
+		if ( class_exists( '\WP2FA\Authenticator\Authentication' ) && method_exists( '\WP2FA\Authenticator\Authentication', 'reserve_second_factor_attempt' ) ) {
+			return (bool) \WP2FA\Authenticator\Authentication::reserve_second_factor_attempt( $user );
+		}
+
+		$attempts_class = $this->get_wp2fa_attempts_class( $provider );
+		if ( $attempts_class ) {
+			return (bool) call_user_func( array( $attempts_class, 'check_number_of_attempts' ), $user );
+		}
+
+		return true;
+	}
+
+	/**
+	 * The WP 2FA class that counts the failed codes of a 2FA method.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @param string $provider The 2FA method.
+	 *
+	 * @return string The class name, or empty when WP 2FA has none.
+	 */
+	public function get_wp2fa_attempts_class( $provider ) {
+		if ( 'backup_codes' === $provider ) {
+			$classes = array( '\WP2FA\Methods\Backup_Codes', '\WP2FA\Authenticator\Backup_Codes' );
+		} else {
+			$classes = array( '\WP2FA\Authenticator\Authentication' );
+		}
+
+		foreach ( $classes as $class ) {
+			if ( class_exists( $class ) && method_exists( $class, 'check_number_of_attempts' ) ) {
+				return $class;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * The message for a user who has run out of WP 2FA code attempts.
+	 *
+	 * @since 1.2.87
+	 *
+	 * @param WP_User $user The user.
+	 *
+	 * @return string Escaped text.
+	 */
+	public function get_wp2fa_lock_message( $user ) {
+		if ( class_exists( '\WP2FA\Authenticator\Authentication' ) && method_exists( '\WP2FA\Authenticator\Authentication', 'second_factor_lock_message' ) ) {
+			return esc_html( \WP2FA\Authenticator\Authentication::second_factor_lock_message( $user ) );
+		}
+
+		return esc_html__( 'Too many verification attempts. Please log in again.', 'userswp' );
 	}
 
 	public function get_login_redirect_url( $data, $user ) {
@@ -1570,7 +2134,7 @@ class UsersWP_Forms {
 		}
 
 		if ( isset( $_REQUEST['redirect_to'] ) && ! empty( $_REQUEST['redirect_to'] ) ) {
-			$redirect_to = esc_url_raw( $_REQUEST['redirect_to'] );
+			$redirect_to = esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) );
 		} elseif ( isset( $data['redirect_to'] ) && ! empty( $data['redirect_to'] ) ) {
 			$redirect_to = esc_url_raw( $data['redirect_to'] );
 		} elseif ( isset( $redirect_page_id ) && (int) $redirect_page_id > 0 ) {
@@ -1582,7 +2146,7 @@ class UsersWP_Forms {
 			}
 			$redirect_to = get_permalink( $redirect_page_id );
 		} elseif ( isset( $redirect_page_id ) && (int) $redirect_page_id == - 1 && wp_get_referer() ) {
-			$redirect_to = esc_url( wp_get_referer() );
+			$redirect_to = esc_url_raw( wp_get_referer() );
 		} elseif ( isset( $redirect_page_id ) && (int) $redirect_page_id == - 2 && ! empty( $custom_url ) ) {
 			$redirect_to = $custom_url;
 		} else {
@@ -1648,7 +2212,10 @@ class UsersWP_Forms {
 
 		do_action( 'uwp_after_validate', $result, 'forgot', $data );
 
-		$user_data = get_user_by( 'email', $data['email'] );
+		$login_or_email = trim( $data['email'] );
+		$user_data      = is_email( $login_or_email )
+			? get_user_by( 'email', $login_or_email )
+			: get_user_by( 'login', $login_or_email );
 
 		// if no user we fake it and bail
 		if ( ! $user_data ) {
@@ -1656,7 +2223,7 @@ class UsersWP_Forms {
                 'uwp_forgot_error_message',
                 array(
 					'type'    => 'error',
-					'content' => __( 'Invalid email or user doesn\'t exists.', 'userswp' ),
+					'content' => __( 'Invalid username/email or user doesn\'t exist.', 'userswp' ),
                 )
             );
 
@@ -1708,7 +2275,6 @@ class UsersWP_Forms {
 
 		$as_password = apply_filters( 'uwp_forgot_message_as_password', false );
 
-		global $wpdb, $wp_hasher;
 		$reset_link = '';
 
 		if ( $as_password ) {
@@ -1722,15 +2288,19 @@ class UsersWP_Forms {
 			$message .= '<p>' . sprintf( __( 'Password: %s', 'userswp' ), $new_pass ) . '</p>';
 
 		} else {
-			$key = wp_generate_password( 20, false );
-			do_action( 'retrieve_password_key', $user_data->user_login, $key );
+			// Use WordPress core to generate, hash (wp_fast_hash in WP 6.8+), and store the reset key.
+			// This ensures compatibility with check_password_reset_key() on all WP versions.
+			$key = get_password_reset_key( $user_data );
 
-			if ( empty( $wp_hasher ) ) {
-				require_once ABSPATH . 'wp-includes/class-phpass.php';
-				$wp_hasher = new PasswordHash( 8, true );
+			if ( is_wp_error( $key ) ) {
+				if ( wp_doing_ajax() ) {
+					wp_send_json_error( $key->get_error_message() );
+				} else {
+					$uwp_notices[] = array( 'forgot' => aui()->alert( array( 'type' => 'error', 'content' => $key->get_error_message() ) ) );
+					return;
+				}
 			}
-			$hashed = $wp_hasher->HashPassword( $key );
-			$wpdb->update( $wpdb->users, array( 'user_activation_key' => time() . ':' . $hashed ), array( 'user_login' => $user_data->user_login ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 			$message    = '<p>' . __( 'You have requested to reset your password for the following account:', 'userswp' ) . '</p>';
 			$message    .= home_url( '/' ) . '</p>';
 			$message    .= '<p>' . sprintf( __( 'Username: %s', 'userswp' ), $user_data->user_login ) . '</p>';
@@ -2025,6 +2595,19 @@ class UsersWP_Forms {
 			}
 		}
 
+		global $wpdb;
+		$file_field_names = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT htmlvar_name FROM " . uwp_get_table_prefix() . "uwp_form_fields WHERE form_type = %s AND field_type IN ('file','image')",
+				'account'
+			)
+		);
+		foreach ( $file_field_names as $file_field_name ) {
+			if ( isset( $result[ $file_field_name ] ) && ! isset( $uploads_result[ $file_field_name ] ) ) {
+				unset( $result[ $file_field_name ] );
+			}
+		}
+
 		$result = array_merge( $result, $uploads_result );
 
 		$args = array(
@@ -2314,23 +2897,46 @@ class UsersWP_Forms {
 
 		uwp_update_usermeta( $user_id, $htmlvar, '' );
 
-		if ( $value ) {
+		if ( $value && validate_file( $value ) === 0 ) {
 			$uploads     = wp_upload_dir();
 			$upload_path = $uploads['basedir'];
-			$unlink_file = untrailingslashit( $upload_path ) . '/' . ltrim( $value, '/' );
 
-			if ( is_file( $unlink_file ) && file_exists( $unlink_file ) ) {
-				@unlink( $unlink_file );
+			if ( strpos( $value, 'http://' ) === 0 || strpos( $value, 'https://' ) === 0 ) {
+				// Get the relative url.
+				$value = uwp_get_file_relative_url( $value );
+			}
 
-				// For avatar/banner, also remove the original (non-thumb) file.
+			$unlink_file = untrailingslashit( $upload_path ) . '/' . trim( $value, '/\\' );
+
+			// Canonicalize and enforce containment inside the uploads directory before deleting.
+			$real_upload_path = realpath( $upload_path );
+			$real_unlink_file = realpath( $unlink_file );
+
+			if ( $real_upload_path && $real_unlink_file && is_file( $real_unlink_file )
+				&& strpos( $real_unlink_file, $real_upload_path . DIRECTORY_SEPARATOR ) === 0 ) {
+				wp_delete_file( $real_unlink_file );
+
+				// For avatar/banner, also remove the original (non-thumb) file, only if it is the exact file this user cropped.
 				if ( $type ) {
-					$unlink_ori_file = str_replace( '_uwp_' . $type . '_thumb' . '.', '.', $unlink_file );
+					$unlink_ori_file      = str_replace( '_uwp_' . $type . '_thumb' . '.', '.', $real_unlink_file );
+					$real_unlink_ori_file = realpath( $unlink_ori_file );
+					$prev_original        = get_user_meta( $user_id, '_uwp_' . $type . '_original', true );
+					$expected_original    = $prev_original ? realpath( untrailingslashit( $upload_path ) . '/' . $prev_original ) : false;
 
-					if ( is_file( $unlink_ori_file ) && file_exists( $unlink_ori_file ) ) {
-						@unlink( $unlink_ori_file );
+					if ( $expected_original && $real_unlink_ori_file && $expected_original === $real_unlink_ori_file
+						&& $real_unlink_ori_file !== $real_unlink_file
+						&& is_file( $real_unlink_ori_file )
+						&& strpos( $real_unlink_ori_file, $real_upload_path . DIRECTORY_SEPARATOR ) === 0 ) {
+						wp_delete_file( $real_unlink_ori_file );
 					}
 				}
 			}
+		}
+
+		// Clear crop bookkeeping meta (pending upload is stored against the uploader).
+		if ( $type ) {
+			delete_user_meta( $user_id, '_uwp_' . $type . '_original' );
+			delete_user_meta( get_current_user_id(), '_uwp_pending_' . $type . '_upload' );
 		}
 
 		wp_send_json_success();
@@ -3812,15 +4418,24 @@ class UsersWP_Forms {
 			$required_msg = ( ! empty( $field->is_required ) && $field->required_msg != '') ? __( stripslashes( $field->required_msg ), 'userswp' ) : '';
 			$validation_text = ! empty( $field->validation_msg ) ? __( stripslashes( $field->validation_msg ), 'userswp' ) : '';
 
+			$is_forgot_email  = ( $form_type === 'forgot' && $field->htmlvar_name === 'email' );
+			$input_type       = $is_forgot_email ? 'text' : 'email';
+			if ( $is_forgot_email ) {
+				$site_title  = __( 'Username or Email', 'userswp' );
+				$placeholder = $site_title . ( ! empty( $field->is_required ) ? ' *' : '' );
+			} else {
+				$placeholder = uwp_get_field_placeholder( $field );
+			}
+
 			if ( $design_style ) {
 				$required = ! empty( $field->is_required ) ? ' <span class="text-danger">*</span>' : '';
 
 				echo aui()->input(
                     array( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-					'type'               => 'email',
+					'type'               => $input_type,
 					'id'                 => esc_attr( $field->htmlvar_name ),
 					'name'               => esc_attr( $field->htmlvar_name ),
-					'placeholder'        => esc_attr( uwp_get_field_placeholder( $field ) ),
+					'placeholder'        => esc_attr( $placeholder ),
 					'title'              => esc_html( $site_title ),
 					'value'              => esc_attr( wp_unslash( $value ) ),
 					'required'           => (bool) $field->is_required,
@@ -3858,7 +4473,7 @@ class UsersWP_Forms {
 					<input name="<?php echo esc_attr( $field->htmlvar_name ); ?>"
 							class="<?php echo esc_attr( $field->css_class ); ?> uwp_textfield <?php echo esc_attr( $bs_form_control ); ?>"
 							id="<?php echo esc_attr( $field->htmlvar_name ); ?>"
-							placeholder="<?php echo esc_attr( uwp_get_field_placeholder( $field ) ); ?>"
+							placeholder="<?php echo esc_attr( $placeholder ); ?>"
 							value="<?php echo esc_attr( stripslashes( $value ) ); ?>"
 							title="<?php echo esc_attr( $site_title ); ?>"
 						<?php
@@ -3866,7 +4481,7 @@ class UsersWP_Forms {
 							echo 'required="required"';
 						}
                         ?>
-							type="email"
+							type="<?php echo esc_attr( $input_type ); ?>"
 					/>
 					<span class="uwp_message_note"><?php echo wp_kses_post( uwp_get_field_description( $field ) ); ?></span>
 					<?php if ( $field->is_required ) { ?>
@@ -4301,8 +4916,10 @@ class UsersWP_Forms {
 		global $wpdb;
 		$file_obj   = new UsersWP_Files();
 		$table_name = uwp_get_table_prefix() . 'uwp_form_fields';
+		// Admin use only fields can't be changed by users on their own profile.
+		$admin_use_where = current_user_can( 'edit_users' ) ? '' : " AND for_admin_use != '1'";
 		//Normal fields
-		$fields = $wpdb->get_results( 'SELECT * FROM ' . $table_name . " WHERE form_type = 'account' AND field_type != 'file' AND field_type != 'fieldset' ORDER BY sort_order ASC" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$fields = $wpdb->get_results( 'SELECT * FROM ' . $table_name . " WHERE form_type = 'account' AND field_type != 'file' AND field_type != 'fieldset'" . $admin_use_where . " ORDER BY sort_order ASC" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		if ( $fields ) {
 		    if ( isset( $_POST['locale'] ) ) {
 					$_POST['uwp_language'] = sanitize_text_field( $_POST['locale'] );
@@ -4331,7 +4948,7 @@ class UsersWP_Forms {
 		}
 
 		//File fields
-		$fields = $wpdb->get_results( 'SELECT * FROM ' . $table_name . " WHERE form_type = 'account' AND field_type = 'file' AND is_default = '0' ORDER BY sort_order ASC" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$fields = $wpdb->get_results( 'SELECT * FROM ' . $table_name . " WHERE form_type = 'account' AND field_type = 'file' AND is_default = '0'" . $admin_use_where . " ORDER BY sort_order ASC" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		if ( $fields ) {
 			$result = $file_obj->validate_uploads( $_FILES, 'account', true, $fields );
 			if ( ! is_wp_error( $result ) ) {

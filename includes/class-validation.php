@@ -18,11 +18,11 @@ class UsersWP_Validation {
      * @param       array       $data           Submitted form data
      * @param       string      $type           Form type.
      * @param       array|bool  $fields         Fields applicable for validation.
+     * @param       string      $extra_where    Extra where query.
      *
      * @return      array|mixed|WP_Error   Validated form data.
      */
-    public function validate_fields($data, $type, $fields = false) {
-
+    public function validate_fields( $data, $type, $fields = false, $extra_where = '' ) {
         $errors = new WP_Error();
 
         $errors = apply_filters('uwp_validate_fields_before', $errors, $data, $type);
@@ -45,7 +45,7 @@ class UsersWP_Validation {
             } elseif ($type == 'change') {
                 $fields = get_change_validate_form_fields();
             } elseif ($type == 'account') {
-	            $fields = get_account_form_fields();
+	            $fields = get_account_form_fields( $extra_where );
             } else {
                 $fields = $wpdb->get_results($wpdb->prepare("SELECT * FROM " . $table_name . " WHERE form_type = %s AND field_type != 'fieldset' AND field_type != 'file' AND is_active = '1' ORDER BY sort_order ASC", array($type)));
             }
@@ -62,9 +62,9 @@ class UsersWP_Validation {
         $enable_confirm_email_field = isset($email_extra['confirm_email']) ? $email_extra['confirm_email'] : '0';
 
         $password_field = uwp_get_custom_field_info('password','account');
-        $enable_password = isset($data['password']) && $password_field->is_active ? 1 : 0;
+        $enable_password = isset($data['password']) && !empty($password_field) && $password_field->is_active ? 1 : 0;
         $password_extra = array();
-        if (isset($password_field->extra_fields) && $password_field->extra_fields != '') {
+        if (!empty($password_field) && isset($password_field->extra_fields) && $password_field->extra_fields != '') {
             $password_extra = unserialize($password_field->extra_fields);
         }
         
@@ -133,7 +133,11 @@ class UsersWP_Validation {
                     case 'uwp_forgot_email':
                     case 'email':
                     case 'confirm_email':
-                        $sanitized_value = sanitize_email($value);
+                        if ($type == 'forgot' && $field->htmlvar_name == 'email') {
+                            $sanitized_value = is_email($value) ? sanitize_email($value) : sanitize_user($value);
+                        } else {
+                            $sanitized_value = sanitize_email($value);
+                        }
                         $sanitized = true;
                         break;
 
@@ -179,11 +183,20 @@ class UsersWP_Validation {
                             break;
 
 	                    case 'editor':
-		                    $sanitized_value = wp_kses_post( strip_shortcodes( $value ) );
+		                    $sanitized_value = uwp_sanitize_editor_value( strip_shortcodes( $value ) );
 		                    break;
 
                         case 'url':
                             $sanitized_value = sanitize_url( wp_unslash( $value ) );
+                            break;
+
+                        case 'file':
+                            $sanitized_value = sanitize_text_field( $value );
+
+                            // Validate the file path.
+                            if ( $sanitized_value && validate_file( $sanitized_value ) !== 0 ) {
+                                $sanitized_value = '';
+                            }
                             break;
 
                         default:
@@ -205,7 +218,13 @@ class UsersWP_Validation {
                     }
                 }
 
-                if ($field->field_type == 'email' && !empty($sanitized_value) && !is_email($sanitized_value)) {
+                if ($type == 'forgot' && $field->htmlvar_name == 'email') {
+                    if (!empty($sanitized_value) && !is_email($sanitized_value) && !validate_username($sanitized_value)) {
+                        $incorrect_username_or_email_error_msg = apply_filters('uwp_incorrect_username_or_email_error_msg', __('<strong>Error</strong>: Please enter a valid username or email address.', 'userswp'));
+                        $errors->add('invalid_username_or_email', $incorrect_username_or_email_error_msg);
+                        return $errors;
+                    }
+                } elseif ($field->field_type == 'email' && !empty($sanitized_value) && !is_email($sanitized_value)) {
                     $incorrect_email_error_msg = apply_filters('uwp_incorrect_email_error_msg', __('<strong>Error</strong>: The email address isn&#8217;t correct.', 'userswp'));
                     $errors->add('invalid_email', $incorrect_email_error_msg);
                     return $errors;

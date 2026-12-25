@@ -1,3 +1,21 @@
+= 1.2.39 - 2026-11-20 =
+* Escape visibility condition message output to prevent stored XSS - FIXED/SECURITY
+
+= 1.2.38 - 2026-10-20 =
+* SeedProd builder JS error when block/shortcode only classes are registered with register_widget() - FIXED
+
+= 1.2.37 - 2026-09-30 =
+* Added extra sanitization for CSS color values - FIXED/SECURITY
+
+= 1.2.36 - 2026-09-16 =
+* Added extra sanitization in shortcode button to prevent XSS vulnerability - FIXED/SECURITY
+
+= 1.2.35 - 2026-08-18 =
+* Block api version modified to v3 for iframe compatibility - COMPATIBILITY
+
+= 1.2.34 - 2026-07-29 =
+* Fix missing textdomain - FIXED
+
 = 1.2.33 - 2026-06-24 =
 * Fusion Builder tab errors when SD block group name contains special characters (like \/' etc) - FIXED
 * Validate fallback page data before rendering in block visibility - FIXED

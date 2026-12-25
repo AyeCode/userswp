@@ -20,7 +20,7 @@ jQuery(window).on('load',function () {
 
                 var c = content.substr(0, showChar);
                 var h = content.substr(showChar, content.length - showChar);
-                var html = uwp_nl2br(c) + '<span class="uwp_more_ellipses">' + ellipsestext+ '&nbsp;</span><span class="uwp_more_content"><span style="display: none;">' + uwp_nl2br(h) + '</span>&nbsp;&nbsp;<a href="" class="uwp_more_link">' + moretext + '</a></span>';
+                var html = uwp_nl2br(uwp_esc_html(c)) + '<span class="uwp_more_ellipses">' + ellipsestext+ '&nbsp;</span><span class="uwp_more_content"><span style="display: none;">' + uwp_nl2br(uwp_esc_html(h)) + '</span>&nbsp;&nbsp;<a href="" class="uwp_more_link">' + moretext + '</a></span>';
 
                 $(this).html(html);
             }
@@ -175,24 +175,84 @@ jQuery(window).on('load',function () {
         function uwp_ajax_login($this) {
 
             $('#uwp_login_modal .uwp-login-ajax-notice').remove();
+            $('#uwp_login_modal form.uwp-login-form').prev('.alert').remove();
 
             var data = jQuery($this).serialize()+ "&action=uwp_ajax_login";
 
             jQuery.post(uwp_localize_data.ajaxurl, data, function(response) {
-                response = jQuery.parseJSON(response);
+                if (typeof response === 'string') {
+                    response = jQuery.parseJSON(response);
+                }
 
-                if(response.error){
-                    $('#uwp_login_modal form.uwp-login-form').before(response.message);
+                if(response.success === false || response.error){
+                    $('#uwp_login_modal form.uwp-login-form').before(response.data && response.data.message ? response.data.message : response.message);
+                } else if (response.success === true && response.data && response.data.is_2fa) {
+                    $('#uwp_login_modal form.uwp-login-form').replaceWith(response.data.html);
+                    $('#uwp_login_modal form.validate_2fa_form').on('submit', function(e) {
+                        e.preventDefault();
+                        uwp_ajax_login_2fa('form.validate_2fa_form', '');
+                    });
+                    $('#uwp_login_modal form.validate_2fa_backup_codes_form').on('submit', function(e) {
+                        e.preventDefault();
+                        uwp_ajax_login_2fa('form.validate_2fa_backup_codes_form', '');
+                    });
+                    $('#uwp_login_modal .uwp-2fa-email-resend').on('click', function(e) {
+                        e.preventDefault();
+                        uwp_ajax_login_2fa('form.validate_2fa_form', '&wp-2fa-email-code-resend=1', this);
+                    });
                 } else {
-                    $('#uwp_login_modal form.uwp-login-form').before(response.message);
+                    $('#uwp_login_modal form.uwp-login-form').before(response.data && response.data.message ? response.data.message : response.message);
                     setTimeout(function(){location.reload()}, 1200)
                 }
 
             });
         }
 
+        function uwp_ajax_login_2fa(type, fields, btnEl) {
+            $('#uwp_login_modal .uwp-login-ajax-notice').remove();
+            $('#uwp_login_modal ' + type).prev('.alert').remove();
+
+            var data = jQuery('#uwp_login_modal ' + type).serialize() + '&action=uwp_ajax_login_process_2fa' + fields;
+
+            jQuery.post(uwp_localize_data.ajaxurl, data, function(response) {
+                if (typeof response === 'string') {
+                    response = jQuery.parseJSON(response);
+                }
+
+                if (response.success === false || response.error) {
+                    $('#uwp_login_modal ' + type).before(response.data && response.data.message ? response.data.message : response.message);
+                    $('#uwp_login_modal ' + type).find('.uwp-2fa-submit').prop('disabled', false);
+                    if (btnEl) {
+                        $(btnEl).prop('disabled', false);
+                    }
+                } else {
+                    $('#uwp_login_modal ' + type).before(response.data && response.data.message ? response.data.message : response.message);
+                    if (response.data && response.data.redirect) {
+                        setTimeout(function(){location.href = response.data.redirect}, 1200);
+                    } else {
+                        setTimeout(function(){location.reload()}, 1200);
+                    }
+                }
+            });
+        }
+
     });
 }( jQuery, window ));
+
+/**
+ * Escape a string for safe insertion into HTML.
+ *
+ * @param {string} str String to escape.
+ * @return {string} Escaped string.
+ */
+function uwp_esc_html(str) {
+    return String(str === undefined || str === null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
 
 function uwp_nl2br(str, is_xhtml) {
     var breakTag = (is_xhtml || typeof is_xhtml === 'undefined') ? '<br />' : '<br>';
@@ -407,6 +467,34 @@ function uwp_maybe_reset_recaptcha() {
 }
 
 /**
+ * Show an error in the auth modal and reset the button when an ajax request fails
+ * or returns something other than a JSON response.
+ */
+function uwp_modal_ajax_error(xhr, $button, button_text) {
+    var message = '';
+    if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message) {
+        message = xhr.responseJSON.data.message;
+    } else {
+        var text = uwp_localize_data.error_retry ? uwp_localize_data.error_retry : 'Something went wrong, please retry.';
+        message = jQuery('<div class="alert alert-danger" role="alert"></div>').text(text);
+    }
+    jQuery('.uwp-auth-modal .modal-content .modal-error').html(message);
+    if ($button && $button.length) {
+        $button.html(button_text).prop('disabled', false);
+    }
+}
+
+/**
+ * Scroll the auth modal to the error message, it can be out of view on long forms.
+ */
+function uwp_modal_scroll_to_error() {
+    var error = jQuery('.uwp-auth-modal .modal-content .modal-error')[0];
+    if (error && error.scrollIntoView) {
+        error.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
+}
+
+/**
  * Submit the login form via ajax.
  */
 function uwp_modal_login_form_process(){
@@ -416,12 +504,22 @@ function uwp_modal_login_form_process(){
         type: "POST",
         url: uwp_localize_data.ajaxurl,
         data: data,
+        dataType: 'json',
         beforeSend: function() {
             jQuery('.uwp-auth-modal .modal-content .uwp_login_submit').html('<i class="fas fa-circle-notch fa-spin"></i> ' + $button_text).prop('disabled', true);// disable submit
             jQuery('.uwp-auth-modal .modal-content .modal-error').html(''); // clear error messages
             return uwp_maybe_check_recaptcha('login');
         },
+        error: function(xhr) {
+            uwp_modal_ajax_error(xhr, jQuery('.uwp-auth-modal .modal-content .uwp_login_submit'), $button_text);
+            uwp_maybe_reset_recaptcha();
+        },
         success: function(data) {
+            if (!data || typeof data !== 'object' || typeof data.success === 'undefined') {
+                uwp_modal_ajax_error(null, jQuery('.uwp-auth-modal .modal-content .uwp_login_submit'), $button_text);
+                uwp_maybe_reset_recaptcha();
+                return;
+            }
             if(data.success==true){
                 jQuery('.uwp-auth-modal .modal-content .uwp_login_submit').html($button_text).prop('disabled', true);// remove spinner
                 jQuery('.uwp-auth-modal .modal-content .modal-error').html(data.data.message);
@@ -441,7 +539,7 @@ function uwp_modal_login_form_process(){
 
                     jQuery( '.uwp-auth-modal .modal-content .uwp-2fa-email-resend' ).on( 'click', function( e ) {
                         e.preventDefault(e);
-                        uwp_modal_login_form_2fa_process('form.validate_2fa_form', '&wp-2fa-email-code-resend=1');
+                        uwp_modal_login_form_2fa_process('form.validate_2fa_form', '&wp-2fa-email-code-resend=1', jQuery(this));
                     });
                 } else {
                     if(data.data.redirect){
@@ -465,19 +563,29 @@ function uwp_modal_login_form_process(){
     });
 }
 
-function uwp_modal_login_form_2fa_process(type, fields){
+function uwp_modal_login_form_2fa_process(type, fields, $button){
     var data = jQuery(".modal-content " + type).serialize() + '&action=uwp_ajax_login_process_2fa'+fields;
-    $button = jQuery('.uwp-auth-modal .modal-content '+type).find('.uwp-2fa-submit');
-    $button_text = $button.html();
+    if (!$button) {
+        $button = jQuery('.uwp-auth-modal .modal-content '+type).find('.uwp-2fa-submit');
+    }
+    var $button_text = $button.html();
     jQuery.ajax({
         type: "POST",
         url: uwp_localize_data.ajaxurl,
         data: data,
+        dataType: 'json',
         beforeSend: function() {
             $button.html('<i class="fas fa-circle-notch fa-spin"></i> ' + $button_text).prop('disabled', true);// disable submit
             jQuery('.uwp-auth-modal .modal-content .modal-error').html(''); // clear error messages
         },
+        error: function(xhr) {
+            uwp_modal_ajax_error(xhr, $button, $button_text);
+        },
         success: function(data) {
+            if (!data || typeof data !== 'object' || typeof data.success === 'undefined') {
+                uwp_modal_ajax_error(null, $button, $button_text);
+                return;
+            }
             if(data.success==true){
                 $button.html($button_text).prop('disabled', true);// remove spinner
                 jQuery('.uwp-auth-modal .modal-content .modal-error').html(data.data.message);
@@ -625,25 +733,33 @@ function uwp_switch_reg_form_init() {
  * Submit the login form via ajax.
  */
 function uwp_modal_register_form_process(){
-    var data = jQuery(".modal-content form.uwp-registration-form").serialize() + '&action=uwp_ajax_register';
+    // Use FormData as serialize() does not include the file fields.
+    var data = new FormData(jQuery(".uwp-auth-modal .modal-content form.uwp-registration-form")[0]);
+    data.append('action', 'uwp_ajax_register');
     $button = jQuery('.uwp-auth-modal .modal-content .uwp_register_submit');
     $button_text = $button.html();
     jQuery.ajax({
         type: "POST",
         url: uwp_localize_data.ajaxurl,
         data: data,
+        processData: false, // don't let jQuery convert FormData to a string
+        contentType: false, // let the browser set the multipart boundary
         beforeSend: function() {
             $button.html('<i class="fas fa-circle-notch fa-spin"></i> ' + $button_text).prop('disabled', true);// disable submit
             jQuery('.uwp-auth-modal .modal-content .modal-error').html(''); // clear error messages
             return uwp_maybe_check_recaptcha('register');
         },
+        error: function(xhr) {
+            uwp_modal_ajax_error(xhr, $button, $button_text); // e.g. the upload is larger than the server allows
+            uwp_modal_scroll_to_error();
+            uwp_maybe_reset_recaptcha();
+        },
         success: function(data) {
             if(data.success){
                 $button.html($button_text).prop('disabled', true);// remove spinner
-
                 if(data.data.message){
                     jQuery('.uwp-auth-modal .modal-content .modal-error').html(data.data.message);
-                    jQuery(".modal-content form.uwp-registration-form").trigger('reset');
+                    jQuery(".modal-content form.uwp-registration-form").hide().trigger('reset');
                     setTimeout(function(){
                         if(data.data.redirect){
                             window.location = data.data.redirect;
@@ -652,17 +768,17 @@ function uwp_modal_register_form_process(){
                 }else{
                     jQuery('.uwp-auth-modal .modal-content .modal-error').html(data.data.message);
                 }
-
+                uwp_modal_scroll_to_error();
             }else if(data.success===false){
                 jQuery('.uwp-auth-modal .modal-content .modal-error').html(data.data.message);
                 $button.html($button_text).prop('disabled', false);// enable submit
+                uwp_modal_scroll_to_error();
                 uwp_maybe_reset_recaptcha();
             }
             uwp_init_auth_modal();aui_init_select2();uwp_switch_reg_form_init();
         }
     });
 }
-
 
 /**
  * Get the forgot password form via ajax and load it in a modal.
@@ -887,3 +1003,115 @@ function uwp_gd_delete_post($post_id){
         return false;
     }
 }
+
+/**
+ * Use the same two-step AJAX login flow on an in-page form as the login modal.
+ * This lets Wordfence validate the password first and return a separate 2FA form.
+ */
+(function ($) {
+    $(document).ready(function () {
+        if (!uwp_localize_data.wordfence_2fa_active) {
+            return;
+        }
+
+        $('form.uwp-login-form').each(function () {
+            var $form = $(this);
+
+            if ($form.closest('#uwp_login_modal, .uwp-auth-modal').length) {
+                return;
+            }
+
+            $form.on('submit.uwpPageLogin', function (e) {
+                e.preventDefault();
+                uwp_page_login_process($form);
+            });
+        });
+    });
+
+    function uwp_page_login_process($form) {
+        var $submit = $form.find('.uwp_login_submit');
+        var buttonText = $submit.html();
+
+        $form.prev('.alert').remove();
+        $submit.prop('disabled', true);
+
+        $.post(uwp_localize_data.ajaxurl, $form.serialize() + '&action=uwp_ajax_login', function (response) {
+            if (typeof response === 'string') {
+                response = $.parseJSON(response);
+            }
+
+            if (response.success === true && response.data && response.data.is_2fa) {
+                var $twoFactorMarkup = $(response.data.html);
+                var twoFactorSelector = 'form.validate_2fa_form, form.validate_2fa_backup_codes_form';
+                var $twoFactorForms = $twoFactorMarkup.filter(twoFactorSelector).add($twoFactorMarkup.find(twoFactorSelector));
+                var $twoFactorForm = $twoFactorForms.filter('form.validate_2fa_form').first();
+
+                $form.replaceWith($twoFactorMarkup);
+                $twoFactorForms.each(function () {
+                    bind_2fa_form($(this));
+                });
+                $twoFactorForm.find('.uwp-2fa-email-resend').on('click.uwpPageLogin2fa', function (e) {
+                    e.preventDefault();
+                    post_2fa_form($twoFactorForm, '&wp-2fa-email-code-resend=1', $(this));
+                });
+                $twoFactorForm.find('input:visible:enabled:first').trigger('focus');
+                return;
+            }
+
+            if (response.success === true) {
+                if (response.data && response.data.message) {
+                    $form.before(response.data.message);
+                }
+                window.setTimeout(function () {
+                    if (response.data && response.data.redirect) {
+                        window.location.href = response.data.redirect;
+                    } else {
+                        window.location.reload();
+                    }
+                }, 1000);
+                return;
+            }
+
+            $form.before(response.data && response.data.message ? response.data.message : response.message);
+            $submit.html(buttonText).prop('disabled', false);
+            document.dispatchEvent(new Event('ayecode_reset_captcha'));
+        }).fail(function () {
+            $submit.html(buttonText).prop('disabled', false);
+        });
+    }
+
+    function bind_2fa_form($form) {
+        $form.on('submit.uwpPageLogin2fa', function (e) {
+            e.preventDefault();
+            post_2fa_form($form, '');
+        });
+    }
+
+    function post_2fa_form($form, fields, $button) {
+        var $submit = $button && $button.length ? $button : $form.find('.uwp-2fa-submit');
+        $form.prev('.alert').remove();
+        $submit.prop('disabled', true);
+
+        $.post(uwp_localize_data.ajaxurl, $form.serialize() + '&action=uwp_ajax_login_process_2fa' + fields, function (response) {
+            if (typeof response === 'string') {
+                response = $.parseJSON(response);
+            }
+
+            $form.before(response.data && response.data.message ? response.data.message : response.message);
+
+            if (response.success === true) {
+                window.setTimeout(function () {
+                    if (response.data && response.data.redirect) {
+                        window.location.href = response.data.redirect;
+                    } else {
+                        window.location.reload();
+                    }
+                }, 1000);
+            } else {
+                $submit.prop('disabled', false);
+            }
+        }).fail(function () {
+            $submit.prop('disabled', false);
+        });
+    }
+})(jQuery);

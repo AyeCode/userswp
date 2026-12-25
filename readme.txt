@@ -3,8 +3,8 @@ Contributors: stiofansisland, paoltaia, ayecode, ismiaini
 Donate link: https://www.ko-fi.com/stiofan
 Tags: login form, registration, registration form, user profile, user registration, members, membership
 Requires at least: 6.1
-Tested up to: 7.0
-Stable tag: 1.2.65
+Tested up to: 7.2
+Stable tag: 1.2.88
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -106,15 +106,17 @@ Should you find any bug, please report it in the [support forum](https://userswp
 
 UsersWP is 100% translatable.
 
+== Security ==
+
+To report a security vulnerability, please review our [vulnerability disclosure policy](https://ayecode.io/vulnerability-disclosure-policy/).
+
 == Installation ==
 
 = Minimum Requirements =
 
-* WordPress 5.0 or greater
-
-* PHP version 5.6 or greater
-
-* MySQL version 5.0 or greater
+* WordPress 6.1 or greater
+* PHP version 7.2 or greater
+* MySQL version 8.0 or greater
 
 = Automatic installation =
 
@@ -159,8 +161,94 @@ Yes, you can customize it with Elementor, but also with Gutenberg, Divi, Beaver 
 
 == Changelog ==
 
-= 1.2.66 - 2026-TBD =
+= 1.2.88 - 2026-12-23 =
+* Registration form File Upload field allowed any file type, leading to stored XSS - FIXED/SECURITY
+* File Upload field type checked from the browser supplied type, not the file - FIXED/SECURITY
+* Registration popup did not upload files from File Upload fields - FIXED
+* Unauthenticated shortcode execution on UsersWP pages with empty content - FIXED/SECURITY
+
+= 1.2.87 - 2026-12-15 =
+* WP 2FA login form could skip the code check for some 2FA methods, such as passkeys, reported by Aaron - WellKnown - FIXED/SECURITY
+
+= 1.2.86 - 2026-12-09 =
+* Search keyword was escaped twice in the search form - FIXED
+* Update AUI 0.2.61 and AyeCode Connect Helper 1.0.6 - UPDATED
+
+= 1.2.85 - 2026-12-02 =
+* Some variables were passed through translation functions - FIXED
+* Some strings missing from the language file - FIXED
+* User export staging file used a predictable public filename - FIXED/SECURITY
+* Update AUI 0.2.60 - CHANGED
+
+= 1.2.84 - 2026-11-25 =
+* Stored DOM-based XSS via editor type account field on members directory - FIXED/SECURITY
+* Update SD 1.2.39 - CHANGED
+
+= 1.2.83 - 2026-11-24 =
+* Unconfirmed accounts could log in via XML-RPC - FIXED/SECURITY
+* Escaped user meta shortcode css_class - FIXED/SECURITY
+
+= 1.2.82 - 2026-11-19 =
+* Replaced hard-coded login URL in activation link code - FIXED
+* Logged out users could upload images to the media library through the profile upload permission - FIXED/SECURITY
+
+= 1.2.81 - 2026-11-03 =
+* Sanitizing user badge output to prevent stored XSS - FIXED/SECURITY
+
+= 1.2.80 - 2026-11-02 =
+* Update AUI 0.2.59 - CHANGED
+
+= 1.2.79 - 2026-10-30 =
+* Dummy test users could be logged into using a public hash - FIXED/SECURITY
+
+= 1.2.78 - 2026-10-28 =
+* A redirect_to with more than one query arg lost everything after the first on log in, log out, register and lost password links - FIXED
+* AJAX log in and register could redirect to another site through redirect_to; the redirect is now limited to allowed hosts, as for normal log in - FIXED/SECURITY
+* Setup wizard checkboxes buttons look unchecked on WordPress 7.0+ even when checked - FIXED
+* WP 2FA email verification code not sent and login button keeps spinning in login lightbox - FIXED
+* Update AUI 0.2.58 and SD 1.2.38 - CHANGED
+
+= 1.2.77 - 2026-10-07 =
+* Fatal error during login 2FA on invalid code with themes that hook wp_login_failed - FIXED
+
+= 1.2.76 - 2026-09-30 =
+* Arbitrary File Deletion via avatar/banner image crop - FIXED/SECURITY
+
+= 1.2.75 - 2026-09-30 =
+* Login via modal/AJAX shows no error message when the account is not yet activated - FIXED
+* Update AUI 0.2.56 and SD 1.2.37 - CHANGED
+
+= 1.2.74 - 2026-09-16 =
+* Update AUI 0.2.54 and SD 1.2.36 - CHANGED
+
+= 1.2.73 - 2026-09-15 =
+* Privacy tab settings on the Account page now reflect immediately after saving, without needing to flush the object cache. - FIXED
+* Support for Wordfence 2FA in login form - ADDED
+
+= 1.2.72 - 2026-08-18 =
+* Merge AUI 0.2.52 & SD 1.2.35 - CHANGED
+
+= 1.2.71 - 2026-08-17 =
+* Arbitrary File Deletion via upload_file_remove() AJAX handler - FIXED/SECURITY
+
+= 1.2.70 - 2026-08-03 =
+* Badge Widget Variable Substitution - FIXED/SECURITY
+* Merge AUI 0.2.51 & SD 1.2.34 - CHANGED
+
+= 1.2.69 - 2026-07-22 =
+* Allow username or email on the forgot Password form - FIXED
+
+= 1.2.68 - 2026-07-15 =
+* Login button text was blank for non-bootstrap design - FIXED
+
+= 1.2.67 - 2026-06-30 =
+* Password reset and activation links failing as "invalid or expired" on WordPress 6.8+ due to a hashing mismatch with core's new wp_fast_hash() key storage. - FIXED
+* WP2FA compatibility in login lightbox - FIXED
+* Missing WP 2FA provider bypassed login - FIXED
+
+= 1.2.66 - 2026-06-29 =
 * redirect_to link encoding issue on Login and registration form - FIXED
+* Enhanced validation for file field deletion - FIXED/SECURITY
 
 = 1.2.65 - 2026-06-24 =
 * Custom field deleted option provokes lots of warnings in debug.log - FIXED

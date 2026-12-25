@@ -35,7 +35,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		 *
 		 * @var string
 		 */
-		public $version = '0.2.50';
+		public $version = '0.2.62';
 
 		/**
 		 * Class textdomain.
@@ -152,22 +152,23 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		 * Setup some constants.
 		 */
 		public function constants(){
-			define( 'AUI_PRIMARY_COLOR_ORIGINAL', "#1e73be" );
-			define( 'AUI_SECONDARY_COLOR_ORIGINAL', '#6c757d' );
-			define( 'AUI_INFO_COLOR_ORIGINAL', '#17a2b8' );
-			define( 'AUI_WARNING_COLOR_ORIGINAL', '#ffc107' );
-			define( 'AUI_DANGER_COLOR_ORIGINAL', '#dc3545' );
-			define( 'AUI_SUCCESS_COLOR_ORIGINAL', '#44c553' );
-			define( 'AUI_LIGHT_COLOR_ORIGINAL', '#f8f9fa' );
-			define( 'AUI_DARK_COLOR_ORIGINAL', '#343a40' );
-			define( 'AUI_WHITE_COLOR_ORIGINAL', '#fff' );
-			define( 'AUI_PURPLE_COLOR_ORIGINAL', '#ad6edd' );
-			define( 'AUI_SALMON_COLOR_ORIGINAL', '#ff977a' );
-			define( 'AUI_CYAN_COLOR_ORIGINAL', '#35bdff' );
-			define( 'AUI_GRAY_COLOR_ORIGINAL', '#ced4da' );
-			define( 'AUI_INDIGO_COLOR_ORIGINAL', '#502c6c' );
-			define( 'AUI_ORANGE_COLOR_ORIGINAL', '#orange' );
-			define( 'AUI_BLACK_COLOR_ORIGINAL', '#000' );
+			// Another copy of this package may have defined these already.
+			defined( 'AUI_PRIMARY_COLOR_ORIGINAL' ) || define( 'AUI_PRIMARY_COLOR_ORIGINAL', "#1e73be" );
+			defined( 'AUI_SECONDARY_COLOR_ORIGINAL' ) || define( 'AUI_SECONDARY_COLOR_ORIGINAL', '#6c757d' );
+			defined( 'AUI_INFO_COLOR_ORIGINAL' ) || define( 'AUI_INFO_COLOR_ORIGINAL', '#17a2b8' );
+			defined( 'AUI_WARNING_COLOR_ORIGINAL' ) || define( 'AUI_WARNING_COLOR_ORIGINAL', '#ffc107' );
+			defined( 'AUI_DANGER_COLOR_ORIGINAL' ) || define( 'AUI_DANGER_COLOR_ORIGINAL', '#dc3545' );
+			defined( 'AUI_SUCCESS_COLOR_ORIGINAL' ) || define( 'AUI_SUCCESS_COLOR_ORIGINAL', '#44c553' );
+			defined( 'AUI_LIGHT_COLOR_ORIGINAL' ) || define( 'AUI_LIGHT_COLOR_ORIGINAL', '#f8f9fa' );
+			defined( 'AUI_DARK_COLOR_ORIGINAL' ) || define( 'AUI_DARK_COLOR_ORIGINAL', '#343a40' );
+			defined( 'AUI_WHITE_COLOR_ORIGINAL' ) || define( 'AUI_WHITE_COLOR_ORIGINAL', '#fff' );
+			defined( 'AUI_PURPLE_COLOR_ORIGINAL' ) || define( 'AUI_PURPLE_COLOR_ORIGINAL', '#ad6edd' );
+			defined( 'AUI_SALMON_COLOR_ORIGINAL' ) || define( 'AUI_SALMON_COLOR_ORIGINAL', '#ff977a' );
+			defined( 'AUI_CYAN_COLOR_ORIGINAL' ) || define( 'AUI_CYAN_COLOR_ORIGINAL', '#35bdff' );
+			defined( 'AUI_GRAY_COLOR_ORIGINAL' ) || define( 'AUI_GRAY_COLOR_ORIGINAL', '#ced4da' );
+			defined( 'AUI_INDIGO_COLOR_ORIGINAL' ) || define( 'AUI_INDIGO_COLOR_ORIGINAL', '#502c6c' );
+			defined( 'AUI_ORANGE_COLOR_ORIGINAL' ) || define( 'AUI_ORANGE_COLOR_ORIGINAL', '#fbb500' );
+			defined( 'AUI_BLACK_COLOR_ORIGINAL' ) || define( 'AUI_BLACK_COLOR_ORIGINAL', '#000' );
 
 			if ( ! defined( 'AUI_PRIMARY_COLOR' ) ) {
 				define( 'AUI_PRIMARY_COLOR', AUI_PRIMARY_COLOR_ORIGINAL );
@@ -296,16 +297,17 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		 * Initiate the settings and add the required action hooks.
 		 */
 		public function init() {
-            global $aui_bs5;
+			global $aui_bs5;
 
 			// Maybe fix settings
-			if ( ! empty( $_REQUEST['aui-fix-admin'] ) && !empty($_REQUEST['nonce']) && wp_verify_nonce( $_REQUEST['nonce'], "aui-fix-admin" ) ) {
+			if ( ! empty( $_REQUEST['aui-fix-admin'] ) && ! empty( $_REQUEST['nonce'] ) && is_string( $_REQUEST['nonce'] ) && current_user_can( 'manage_options' ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ), "aui-fix-admin" ) ) {
 				$db_settings = get_option( 'ayecode-ui-settings' );
-				if ( ! empty( $db_settings ) ) {
+				if ( ! empty( $db_settings ) && is_array( $db_settings ) ) {
 					$db_settings['css_backend'] = 'compatibility';
 					$db_settings['js_backend'] = 'core-popper';
 					update_option( 'ayecode-ui-settings', $db_settings );
 					wp_safe_redirect(admin_url("options-general.php?page=ayecode-ui-settings&updated=true"));
+					exit;
 				}
 			}
 
@@ -334,6 +336,8 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 			}
 			if ( $this->settings['css_backend'] && $this->load_admin_scripts() ) {
 				add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_style' ), 1 );
+				// WordPress 6.9+ iframe compatibility.
+				add_action( 'enqueue_block_assets', [ $this, 'enqueue_block_assets' ], 100 );
 			}
 
 			// maybe load JS
@@ -351,7 +355,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 			}
 
 			// Maybe show backend style error
-			if( $this->settings['css_backend'] != 'compatibility' || $this->settings['js_backend'] != 'core-popper' ){
+			if( ( $this->settings['css_backend'] != 'compatibility' || $this->settings['js_backend'] != 'core-popper' ) && is_admin() && current_user_can( 'manage_options' ) ) {
 				add_action( 'admin_notices', array( $this, 'show_admin_style_notice' ) );
 			}
 
@@ -372,15 +376,23 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		 *
 		 * @return bool
 		 */
-		public function load_admin_scripts(){
+		public function load_admin_scripts() {
 			$result = true;
 
-			// check if specifically disabled
-			if(!empty($this->settings['disable_admin'])){
-				$url_parts = explode("\n",$this->settings['disable_admin']);
-				foreach($url_parts as $part){
-					if( strpos($_SERVER['REQUEST_URI'], trim($part)) !== false ){
-						return false; // return early, no point checking further
+			// Check if specifically disabled
+			if ( ! empty( $this->settings['disable_admin'] ) && is_string( $this->settings['disable_admin'] ) ) {
+				$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+				$url_parts   = explode( "\n", $this->settings['disable_admin'] );
+
+				foreach( $url_parts as $part ) {
+					$part = trim( $part );
+
+					if ( $part === '' ) {
+						continue;
+					}
+
+					if ( strpos( $request_uri, $part ) !== false ) {
+						return false;
 					}
 				}
 			}
@@ -440,7 +452,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		 * @return bool
 		 */
 		public static function is_block_theme() {
-			if ( function_exists( 'wp_is_block_theme' && wp_is_block_theme() ) ) {
+			if ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() ) {
 				return true;
 			}
 
@@ -450,93 +462,108 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		/**
 		 * Adds the styles.
 		 */
-		public function enqueue_style() {
-            global $aui_bs5;
+		public function enqueue_style( $context = '' ) {
+			global $aui_bs5;
 
-            $load_fse = false;
+			$load_fse = false;
 
 			if ( is_admin() && ! $this->is_aui_screen() ) {
 				// Don't add wp-admin scripts if not requested to.
 			} else {
 				$css_setting = current_action() == 'wp_enqueue_scripts' ? 'css' : 'css_backend';
-				$rtl = is_rtl() && ! $aui_bs5 ? '-rtl' : '';
-                $bs_ver = $this->settings['bs_ver'] == '5' ? '-v5' : '';
+				$rtl         = is_rtl() && ! $aui_bs5 ? '-rtl' : '';
+				$bs_ver      = $this->settings['bs_ver'] == '5' ? '-v5' : '';
 
 				if ( $this->settings[ $css_setting ] ) {
-					$compatibility = $this->settings[$css_setting]=='core' ? false : true;
-					$url = $this->settings[$css_setting]=='core' ? $this->url.'assets'.$bs_ver.'/css/ayecode-ui'.$rtl.'.css' : $this->url.'assets'.$bs_ver.'/css/ayecode-ui-compatibility'.$rtl.'.css';
+					$compatibility = $this->settings[ $css_setting ] == 'core' ? false : true;
+					$base_url      = $this->url . 'assets' . $bs_ver . '/css/';
+					$url           = $this->settings[ $css_setting ] == 'core' ? $base_url . 'ayecode-ui' . $rtl . '.css' : $base_url . 'ayecode-ui-compatibility' . $rtl . '.css';
 
 					wp_register_style( 'ayecode-ui', $url, array(), $this->version );
 					wp_enqueue_style( 'ayecode-ui' );
 
-					if ( is_admin() && ( !empty($_REQUEST['postType']) || self::is_block_editor() ) && ( defined( 'BLOCKSTRAP_VERSION' ) || defined( 'AUI_FSE' ) )  ) {
-						$url = $this->url.'assets'.$bs_ver.'/css/ayecode-ui-fse.css';
+					if ( is_admin() && ( ! empty( $_REQUEST['postType'] ) || self::is_block_editor() ) && ( defined( 'BLOCKSTRAP_VERSION' ) || defined( 'AUI_FSE' ) )  ) {
+						$url      = $base_url . 'ayecode-ui-fse.css';
+						$load_fse = true;
+
 						wp_register_style( 'ayecode-ui-fse', $url, array(), $this->version );
 						wp_enqueue_style( 'ayecode-ui-fse' );
-						$load_fse = true;
 					}
 
-					// flatpickr
-					wp_register_style( 'flatpickr', $this->url.'assets'.$bs_ver.'/css/flatpickr.min.css', array(), $this->version );
+					// Flatpickr
+					wp_register_style( 'flatpickr', $base_url . 'flatpickr.min.css', array(), $this->version );
 
-					// fix some wp-admin issues
-					if(is_admin()){
-						$custom_css = "
-                body:not(.editor-styles-wrapper){
-                    background-color: #f1f1f1;
-                    font-family: -apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Oxygen-Sans,Ubuntu,Cantarell,\"Helvetica Neue\",sans-serif;
-                    font-size:13px;
-                }
-                a {
-				    color: #0073aa;
-				    text-decoration: underline;
-				}
-                label {
-				    display: initial;
-				    margin-bottom: 0;
-				}
-				input, select {
-				    margin: 1px;
-				    line-height: initial;
-				}
-				th, td, div, h2 {
-				    box-sizing: content-box;
-				}
-				h1, h2, h3, h4, h5, h6 {
-				    display: block;
-				    font-weight: 600;
-				}
-				h2,h3 {
-				    font-size: 1.3em;
-				    margin: 1em 0
-				}
-				.blocks-widgets-container .bsui *{
-					box-sizing: border-box;
-				}
-				.bs-tooltip-top .arrow{
-					margin-left:0px;
-				}
-				.custom-switch input[type=checkbox]{
-				    display:none;
-				}
-                ";
+					// Fix some wp-admin issues
+					if ( is_admin() ) {
+$custom_css = "
+body:not(.editor-styles-wrapper){
+	background-color: #f1f1f1;
+	font-family: -apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Oxygen-Sans,Ubuntu,Cantarell,\"Helvetica Neue\",sans-serif;
+	font-size:13px;
+}
+a {
+	color: #0073aa;
+	text-decoration: underline;
+}
+label {
+	display: initial;
+	margin-bottom: 0;
+}
+input, select {
+	margin: 1px;
+	line-height: initial;
+}
+th, td, div, h2 {
+	box-sizing: content-box;
+}
+h1, h2, h3, h4, h5, h6 {
+	display: block;
+	font-weight: 600;
+}
+h2,h3 {
+	font-size: 1.3em;
+	margin: 1em 0
+}
+.blocks-widgets-container .bsui *{
+	box-sizing: border-box;
+}
+.bs-tooltip-top .arrow{
+	margin-left:0px;
+}
+.custom-switch input[type=checkbox]{
+	display:none;
+}
+";
 
-						// @todo, remove once fixed :: fix for this bug https://github.com/WordPress/gutenberg/issues/14377
-						$custom_css .= "
-						.edit-post-sidebar input[type=color].components-text-control__input{
-						    padding: 0;
-						}
-					";
+// @todo, remove once fixed :: fix for this bug https://github.com/WordPress/gutenberg/issues/14377
+$custom_css .= "
+.edit-post-sidebar input[type=color].components-text-control__input{
+	padding: 0;
+}
+";
+
 						wp_add_inline_style( 'ayecode-ui', $custom_css );
 					}
 
-					// custom changes
+					// Custom changes.
 					if ( $load_fse ) {
-						wp_add_inline_style( 'ayecode-ui-fse', self::custom_css($compatibility, true) );
-					}else{
-						wp_add_inline_style( 'ayecode-ui', self::custom_css($compatibility) );
+						wp_add_inline_style( 'ayecode-ui-fse', self::custom_css( $compatibility, true ) );
+					} else {
+						wp_add_inline_style( 'ayecode-ui', self::custom_css( $compatibility ) );
 					}
 				}
+			}
+		}
+
+		/**
+		 * Enqueue styles for block assets (both editor and frontend).
+		 * This ensures compatibility with WordPress 6.9+ requirements.
+		 */
+		public function enqueue_block_assets() {
+			global $wp_version;
+
+			if ( is_admin() && version_compare( $wp_version, '6.9', '>=' ) ) {
+				$this->enqueue_style( 'block_assets' );
 			}
 		}
 
@@ -546,17 +573,21 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		 * If this remains small then its best to use this than to add another JS file.
 		 */
 		public function inline_script() {
-            global $aui_bs5;
+			global $aui_bs5;
+
 			// Flatpickr calendar locale
 			$flatpickr_locale = self::flatpickr_locale();
+
+			// Popover HTML sanitizer settings.
+			$popover_sanitize  = self::popover_html_sanitize();
+			$popover_allowlist = self::popover_html_allowlist( $aui_bs5 );
 
 			ob_start();
 			if ( $aui_bs5 ) {
 				include_once( dirname( __FILE__ ) . '/inc/bs5-js.php' );
-			}else{
+			} else {
 				include_once( dirname( __FILE__ ) . '/inc/bs4-js.php' );
-            }
-
+			}
 			$output = ob_get_clean();
 
 			/*
@@ -565,7 +596,117 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 			return str_replace( array(
 				'<script>',
 				'</script>'
-			), '', self::minify_js($output) );
+			), '', self::minify_js( $output ) );
+		}
+
+		/**
+		 * Whether `popover-html` content should be sanitized.
+		 *
+		 * @since 0.2.59
+		 *
+		 * @return bool
+		 */
+		public static function popover_html_sanitize() {
+			/**
+			 * Filter whether `popover-html` content is sanitized with the Bootstrap sanitizer.
+			 *
+			 * @since 0.2.59
+			 *
+			 * @param bool $sanitize True to sanitize. Default true.
+			 */
+			return (bool) apply_filters( 'ayecode_ui_popover_html_sanitize', true );
+		}
+
+		/**
+		 * Extra tags and attributes allowed in `popover-html` content.
+		 *
+		 * These are merged with the Bootstrap default allowList (BS5) / whiteList (BS4) in JS,
+		 * so the Bootstrap defaults (a, b, br, div, em, i, img, p, span, strong, ul...) are always kept.
+		 * An attribute ending with `*` is a prefix match, e.g. `data-my-plugin-*`.
+		 *
+		 * @since 0.2.59
+		 *
+		 * @param bool $bs5 True for Bootstrap 5, false for Bootstrap 4. Default true.
+		 * @return array Tag => list of attributes. Use '*' for attributes allowed on all tags.
+		 */
+		public static function popover_html_allowlist( $bs5 = true ) {
+			$allowlist = array(
+				// style: rating stars width, popover min-width. title: rating & unit labels.
+				'*'          => array( 'style', 'title' ),
+				// Used by AUI input wrappers and the GD Advanced Search distance popover.
+				// BS4: data-container + data-toggle="buttons" (km/mi button group).
+				'div'        => $bs5 ? array( 'data-argument', 'data-bs-container' ) : array( 'data-argument', 'data-container', 'data-toggle' ),
+				'input'      => array( 'type', 'name', 'value', 'checked', 'disabled', 'readonly', 'autocomplete', 'placeholder', 'min', 'max', 'step' ),
+				'label'      => array( 'for' ),
+				'table'      => array(),
+				'caption'    => array(),
+				'thead'      => array(),
+				'tbody'      => array(),
+				'tfoot'      => array(),
+				'tr'         => array(),
+				'th'         => array( 'colspan', 'rowspan', 'scope' ),
+				'td'         => array( 'colspan', 'rowspan' ),
+				'blockquote' => array(),
+				'dl'         => array(),
+				'dt'         => array(),
+				'dd'         => array(),
+				'abbr'       => array(),
+				'mark'       => array(),
+				'del'        => array(),
+				'ins'        => array(),
+			);
+
+			/**
+			 * Filter the extra tags and attributes allowed in `popover-html` content.
+			 *
+			 * Example: $allowlist['button'] = array( 'type', 'data-my-plugin-*' );
+			 *
+			 * @since 0.2.59
+			 *
+			 * @param array $allowlist Tag => list of attributes.
+			 * @param bool  $bs5       True for Bootstrap 5, false for Bootstrap 4.
+			 */
+			$allowlist = apply_filters( 'ayecode_ui_popover_html_allowlist', $allowlist, $bs5 );
+
+			// Tags and attributes that are never allowed, even if added by a filter.
+			$blocked_tags  = array( 'script', 'style', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'base', 'link', 'meta', 'form', 'template', 'svg', 'math' );
+			$blocked_attrs = array( 'formaction', 'srcdoc', 'action' );
+
+			$clean = array();
+
+			foreach ( (array) $allowlist as $tag => $attributes ) {
+				$tag = strtolower( trim( (string) $tag ) );
+
+				if ( ! ( $tag === '*' || preg_match( '/^[a-z][a-z0-9-]*$/', $tag ) ) || in_array( $tag, $blocked_tags, true ) ) {
+					continue;
+				}
+
+				$clean[ $tag ] = array();
+
+				foreach ( (array) $attributes as $attribute ) {
+					if ( ! is_string( $attribute ) ) {
+						continue;
+					}
+
+					$attribute = strtolower( trim( $attribute ) );
+
+					// Plain attribute name, or a data-* prefix ending with a wildcard.
+					if ( ! ( preg_match( '/^[a-z][a-z0-9_:-]*$/', $attribute ) || preg_match( '/^data-[a-z0-9_-]*\*$/', $attribute ) ) ) {
+						continue;
+					}
+
+					// Never allow event handlers.
+					if ( strpos( $attribute, 'on' ) === 0 || in_array( $attribute, $blocked_attrs, true ) ) {
+						continue;
+					}
+
+					if ( ! in_array( $attribute, $clean[ $tag ], true ) ) {
+						$clean[ $tag ][] = $attribute;
+					}
+				}
+			}
+
+			return $clean;
 		}
 
 
@@ -728,38 +869,50 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 			wp_enqueue_script( 'iconpicker' );
 		}
 
-        /**
-         * Get the url path to the current folder.
-         *
-         * This can be called very early, hence the need for the dynamic way of getting the URL.
-         *
-         * @since 0.2.31 changed to support edge cases like bitnami containers.
-         * @return string
-         */
-        public function get_url() {
-            $content_dir = wp_normalize_path( untrailingslashit( WP_CONTENT_DIR ) );
-            $content_url = untrailingslashit( WP_CONTENT_URL );
+		/**
+		 * Get the url path to the current folder.
+		 *
+		 * This can be called very early, hence the need for the dynamic way of getting the URL.
+		 *
+		 * @since 0.2.31 changed to support edge cases like bitnami containers.
+		 * @return string
+		 */
+		public function get_url() {
+			$content_dir = wp_normalize_path( untrailingslashit( WP_CONTENT_DIR ) );
+			$content_url = untrailingslashit( WP_CONTENT_URL );
 
-            // maybe Replace http:// to https://.
-            if ( strpos( $content_url, 'http://' ) === 0 && strpos( plugins_url(), 'https://' ) === 0 ) {
-                $content_url = str_replace( 'http://', 'https://', $content_url );
-            }
+			// maybe Replace http:// to https://.
+			if ( strpos( $content_url, 'http://' ) === 0 && strpos( plugins_url(), 'https://' ) === 0 ) {
+				$content_url = str_replace( 'http://', 'https://', $content_url );
+			}
 
-            // First find where in the path our content directory starts
-            $content_basename = basename($content_dir);
-            $file_dir = str_replace( "/includes", "", wp_normalize_path( dirname( __FILE__ ) ) );
+			// First find where in the path our content directory starts
+			$content_basename = basename($content_dir);
+			$file_dir = str_replace( "/includes", "", wp_normalize_path( dirname( __FILE__ ) ) );
 
-            // Find the relative path by matching from content directory name
-            $after_content = substr($file_dir, strpos($file_dir, '/' . $content_basename . '/') + strlen('/' . $content_basename . '/'));
+			// Find the relative path by matching from content directory name
+			$after_content = substr($file_dir, strpos($file_dir, '/' . $content_basename . '/') + strlen('/' . $content_basename . '/'));
 
-            // Build URL using WP_CONTENT_URL and the relative path
-            $url = trailingslashit($content_url) . $after_content;
+			// Build URL using WP_CONTENT_URL and the relative path
+			$url = trailingslashit($content_url) . $after_content;
 
-            // some hosts end up with /wp-content/wp-content/
-            $url = str_replace( '/wp-content/wp-content/', '/wp-content/', $url );
+			// some hosts end up with /wp-content/wp-content/
+			$url = str_replace( '/wp-content/wp-content/', '/wp-content/', $url );
 
-            return trailingslashit($url);
-        }
+			/**
+			 * Filters the URL to the AyeCode UI folder.
+			 *
+			 * Useful when the folder URL can't be worked out from its path, e.g. a symlinked plugin.
+			 *
+			 * @since 0.2.54
+			 *
+			 * @param string $url      The AyeCode UI folder URL.
+			 * @param string $file_dir The AyeCode UI folder path.
+			 */
+			$url = apply_filters( 'ayecode_ui_url', $url, $file_dir );
+
+			return trailingslashit($url);
+		}
 
 		/**
 		 * Get the url path to the current folder.
@@ -853,12 +1006,17 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 			$db_settings = get_option( 'ayecode-ui-settings' );
 
 			// Maybe show default version notice
-			if ( empty( $db_settings ) ) {
-				$site_install_date = new DateTime( self::get_site_install_date() );
-				$switch_over_date = new DateTime( "2024-02-01" );
+			if ( empty( $db_settings ) && is_admin() && ! wp_doing_ajax() ) {
+				try {
+					$install_date      = self::get_site_install_date();
+					$site_install_date = new DateTime( $install_date ? $install_date : 'now' );
+					$switch_over_date  = new DateTime( "2024-02-01" );
 
-				if ( $site_install_date < $switch_over_date ) {
-					add_action( 'admin_notices', array( $this, 'show_admin_version_notice' ) );
+					if ( $site_install_date < $switch_over_date ) {
+						add_action( 'admin_notices', array( $this, 'show_admin_version_notice' ) );
+					}
+				} catch ( Exception $e ) {
+					// Invalid date, skip the notice.
 				}
 			}
 
@@ -1186,6 +1344,9 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 				echo ' body.modal-open #adminmenuwrap{z-index:999} body.modal-open #wpadminbar{z-index:1025}';
 			}
 
+			/* Prevent the backdrop from covering the modal inside a sticky element */
+			echo 'body.modal-open .sticky:has(.modal),body.modal-open .sticky-top:has(.modal){position:static!important}';
+
 			$custom_css = '';
 
 			if ( $aui_bs5 && defined( 'BLOCKSTRAP_VERSION' ) && $bs_custom_css ) {
@@ -1327,6 +1488,13 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		}
 
 		public static function hex_to_rgb( $hex ) {
+			$hex = trim( (string) $hex );
+
+			// CSS variables can't be resolved to RGB server side.
+			if ( $hex === '' || strpos( $hex, 'var(' ) !== false ) {
+				return '';
+			}
+
 			// Remove '#' if present
 			$hex = str_replace( '#', '', $hex );
 
@@ -1341,8 +1509,13 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 				return $rgb;
 			}
 
-			// Convert 3-digit hex to 6-digit hex
-			if ( strlen( $hex ) == 3 ) {
+			// Only 3, 4, 6 or 8 digit hex can be converted, anything else (named colours, hsl() etc.) would give a wrong value.
+			if ( ! preg_match( '/^([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $hex ) ) {
+				return '';
+			}
+
+			// Convert 3 or 4 digit hex to 6-digit hex (alpha is ignored)
+			if ( strlen( $hex ) <= 4 ) {
 				$hex = str_repeat( substr( $hex, 0, 1 ), 2 ) . str_repeat( substr( $hex, 1, 1 ), 2 ) . str_repeat( substr( $hex, 2, 1 ), 2 );
 			}
 
@@ -1353,6 +1526,32 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 
 			// Return RGB values as an array
 			return $r . ',' . $g . ',' . $b;
+		}
+
+		/**
+		 * Replace --bs-{type}-rgb usages when the color has no RGB value (eg a CSS variable).
+		 *
+		 * rgba(var(--bs-{type}-rgb), .5) would be invalid without the -rgb variable, so use color-mix() on the color itself.
+		 *
+		 * @param string $css The generated CSS.
+		 * @param string $type The color slug.
+		 * @param string $color_code The color value.
+		 *
+		 * @return string
+		 */
+		public static function css_rgb_fallback( $css, $type, $color_code ) {
+			$type = preg_quote( $type, '/' );
+
+			// A comma triplet is required here, so leave the value from the stylesheet in place.
+			$css = preg_replace( '/--bs-btn-focus-shadow-rgb:\s*var\(--bs-' . $type . '-rgb\);/', '', $css );
+
+			return preg_replace_callback( '/rgba?\(\s*var\(--bs-' . $type . '-rgb\)\s*(?:,\s*([0-9]*\.?[0-9]+)\s*)?\)/', function( $m ) use ( $color_code ) {
+				if ( ! isset( $m[1] ) || (float) $m[1] >= 1 ) {
+					return $color_code;
+				}
+
+				return 'color-mix(in srgb, ' . $color_code . ' ' . round( (float) $m[1] * 100, 2 ) . '%, transparent)';
+			}, $css );
 		}
 
 		/**
@@ -1474,7 +1673,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 				$output .= $prefix . ' .text-' . sanitize_key( $type ) . '{color: var(--bs-' . sanitize_key( $type ) . ') !important;}';
 			}
 
-			$output .= $prefix . ' .link-'.esc_attr($type).' {color: var(--bs-'.esc_attr($type).'-rgb) !important;}';
+			$output .= $prefix . ' .link-'.esc_attr($type).' {color: var(--bs-'.esc_attr($type).') !important;}';
 			$output .= $prefix . ' .link-'.esc_attr($type).':hover {color: rgba(var(--bs-'.esc_attr($type).'-rgb), .8) !important;}';
 
 			//  buttons
@@ -1484,7 +1683,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
             --bs-btn-border-color: '.esc_attr($color_code).';
             --bs-btn-hover-bg: rgba(var(--bs-'.esc_attr($type).'-rgb), .9);
             --bs-btn-hover-border-color: rgba(var(--bs-'.esc_attr($type).'-rgb), .9);
-            --bs-btn-focus-shadow-rgb: --bs-'.esc_attr($type).'-rgb;
+            --bs-btn-focus-shadow-rgb: var(--bs-'.esc_attr($type).'-rgb);
             --bs-btn-active-bg: rgba(var(--bs-'.esc_attr($type).'-rgb), .9);
             --bs-btn-active-border-color: rgba(var(--bs-'.esc_attr($type).'-rgb), .9);
             --bs-btn-active-shadow: unset;
@@ -1506,7 +1705,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
             --bs-btn-border-color: '.esc_attr($color_code).';
             --bs-btn-hover-bg: rgba(var(--bs-'.esc_attr($type).'-rgb), .9);
             --bs-btn-hover-border-color: rgba(var(--bs-'.esc_attr($type).'-rgb), .9);
-            --bs-btn-focus-shadow-rgb: --bs-'.esc_attr($type).'-rgb;
+            --bs-btn-focus-shadow-rgb: var(--bs-'.esc_attr($type).'-rgb);
             --bs-btn-active-bg: rgba(var(--bs-'.esc_attr($type).'-rgb), .9);
             --bs-btn-active-border-color: rgba(var(--bs-'.esc_attr($type).'-rgb), .9);
             --bs-btn-active-shadow: unset;
@@ -1537,14 +1736,13 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 
 //				$output .= $is_var ? 'html body {--bs-'.esc_attr($type).'-rgb: '.$color_code.'; }' : 'html body {--bs-'.esc_attr($type).'-rgb: '.self::hex_to_rgb($color_code).'; }';
 				$output .= 'html body {--bs-'.esc_attr($type).': '.esc_attr($color_code).'; }';
-				$output .= 'html body {--bs-'.esc_attr($type).'-rgb: '.$rgb.'; }';
+
+				if ( $rgb !== '' ) {
+					$output .= 'html body {--bs-' . esc_attr( $type ) . '-rgb: ' . $rgb . '; }';
+				}
 			}
 
-
 			if ( $is_custom ) {
-
-//				echo '###'.$type;exit;
-
 				// build rules into each type
 				foreach($selectors as $selector => $types){
 					$selector = $compatibility ? $compatibility . " ".$selector : $selector;
@@ -1645,6 +1843,16 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 			if ( $aui_bs5 ) {
 //				$output .= $is_var ? '' : $prefix ." .alert-{$type} {background-color: ".$color_code."20;    border-color: ".$color_code."30;color:$darker_40} ";
 				$output .= $prefix ." .alert-{$type} {--bs-alert-bg: rgba(var(--bs-{$type}-rgb), .1 ) !important;--bs-alert-border-color: rgba(var(--bs-{$type}-rgb), .25 ) !important;--bs-alert-color: rgba(var(--bs-{$type}-rgb), 1 ) !important;} ";
+			}
+
+			if ( $rgb === '' ) {
+				// The stylesheet builds these from --bs-{type}-rgb, which is not set for this color.
+				if ( $aui_bs5 ) {
+					$output .= $prefix . " .bg-{$type}{background-color: color-mix(in srgb, $color_code calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;} ";
+					$output .= $prefix . " .border-{$type}{border-color: color-mix(in srgb, $color_code calc(var(--bs-border-opacity, 1) * 100%), transparent) !important;} ";
+				}
+
+				$output = self::css_rgb_fallback( $output, $type, $color_code );
 			}
 
 			return $output;
@@ -1765,7 +1973,10 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 
 			if ( $aui_bs5 ) {
 //				$output .= $is_var ? 'html body {--bs-'.esc_attr($type).'-rgb: '.$color_code.'; }' : 'html body {--bs-'.esc_attr($type).'-rgb: '.self::hex_to_rgb($color_code).'; }';
-				$output .= 'html body {--bs-'.esc_attr($type).'-rgb: '.$rgb.'; }';
+
+				if ( $rgb !== '' ) {
+					$output .= 'html body {--bs-' . esc_attr( $type ) . '-rgb: ' . $rgb . '; }';
+				}
 			}
 
 			// build rules into each type
@@ -1861,6 +2072,16 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 			if ( $aui_bs5 ) {
 //				$output .= $is_var ? '' : $prefix ." .alert-{$type} {background-color: ".$color_code."20;    border-color: ".$color_code."30;color:$darker_40} ";
 				$output .= $prefix ." .alert-{$type} {--bs-alert-bg: rgba(var(--bs-{$type}-rgb), .1 ) !important;--bs-alert-border-color: rgba(var(--bs-{$type}-rgb), .25 ) !important;--bs-alert-color: rgba(var(--bs-{$type}-rgb), 1 ) !important;} ";
+			}
+
+			if ( $rgb === '' ) {
+				// The stylesheet builds these from --bs-{type}-rgb, which is not set for this color.
+				if ( $aui_bs5 ) {
+					$output .= $prefix . " .bg-{$type}{background-color: color-mix(in srgb, $color_code calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;} ";
+					$output .= $prefix . " .border-{$type}{border-color: color-mix(in srgb, $color_code calc(var(--bs-border-opacity, 1) * 100%), transparent) !important;} ";
+				}
+
+				$output = self::css_rgb_fallback( $output, $type, $color_code );
 			}
 
 			return $output;
@@ -2154,7 +2375,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		 * @return  string
 		 */
 		public static function css_hex_lighten_darken($hexCode, $adjustPercent) {
-			$hexCode = ltrim($hexCode, '#');
+			$hexCode = ltrim( (string) $hexCode, '#');
 
 			if ( strpos( $hexCode, 'rgba(' ) !== false || strpos( $hexCode, 'rgb(' ) !== false ) {
 				return $hexCode;
@@ -2330,8 +2551,8 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 				'day_s1_2' => _x( 'M', 'Monday initial', 'ayecode-connect' ),
 				'day_s1_3' => _x( 'T', 'Tuesday initial', 'ayecode-connect' ),
 				'day_s1_4' => _x( 'W', 'Wednesday initial', 'ayecode-connect' ),
-				'day_s1_5' => _x( 'T', 'Friday initial', 'ayecode-connect' ),
-				'day_s1_6' => _x( 'F', 'Thursday initial', 'ayecode-connect' ),
+				'day_s1_5' => _x( 'T', 'Thursday initial', 'ayecode-connect' ),
+				'day_s1_6' => _x( 'F', 'Friday initial', 'ayecode-connect' ),
 				'day_s1_7' => _x( 'S', 'Saturday initial', 'ayecode-connect' ),
 				'day_s2_1' => __( 'Su', 'ayecode-connect' ),
 				'day_s2_2' => __( 'Mo', 'ayecode-connect' ),
@@ -2399,7 +2620,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 
 			for ( $i = 1; $i <= 7; $i ++ ) {
 				$day_s3[] = addslashes( $params[ 'day_s3_' . $i ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				$day_s5[] = addslashes( $params[ 'day_s3_' . $i ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				$day_s5[] = addslashes( $params[ 'day_s5_' . $i ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 
 			$month_s = array();
@@ -2827,30 +3048,25 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
                             }
                             switch (field_type) {
                                 case 'multiselect':
-                                    var found = false;
-                                    for (var key in avalues) {
-                                        var svalue = jQuery.isNumeric(avalues[key]) ? avalues[key] : (avalues[key]).trim();
-                                        if (!found && current_value && ((!Array.isArray(current_value) && current_value.indexOf(svalue) >= 0) || (Array.isArray(current_value) && aui_cf_field_in_array(svalue, current_value)))) {
-                                            found = true;
-                                        }
-                                    }
-                    
-                                    if (found) {
-                                        $keys[condition.key][index] = true;
+                                    if ($el.is(':checkbox')) {
+                                        /* Multiselect displayed as checkboxes: match against individual checked values. */
+                                        $keys[condition.key][index] = aui_cf_field_has_value(aui_cf_field_get_checked_values($el), avalues, true);
+                                    } else if (Array.isArray(current_value)) {
+                                        $keys[condition.key][index] = aui_cf_field_has_value(current_value, avalues, false);
                                     } else {
-                                        $keys[condition.key][index] = false;
+                                        $keys[condition.key][index] = aui_cf_field_has_value(current_value, avalues, true);
                                     }
                                     break;
                                 case 'checkbox':
-                                    if (current_value && ((!Array.isArray(current_value) && current_value.indexOf(condition.value) >= 0) || (Array.isArray(current_value) && aui_cf_field_in_array(condition.value, current_value)))) {
-                                        $keys[condition.key][index] = true;
-                                    } else {
-                                        $keys[condition.key][index] = false;
-                                    }
+                                    /* Match against individual checked values. */
+                                    $keys[condition.key][index] = aui_cf_field_has_value($el.is(':checkbox') ? aui_cf_field_get_checked_values($el) : current_value, avalues, true);
                                     break;
                                 default:
                                     if (typeof $keys[condition.key][index] === 'undefined') {
-                                        if (current_value && current_value.indexOf(condition.value) >= 0 && aui_cf_field_in_array(current_value, $keys_values[condition.key], false, true)) {
+                                        if ((field_type === 'select' || field_type === 'radio') && jQuery.isNumeric(condition.value)) {
+                                            /* Single choice fields (e.g. category select/radio): numeric values (IDs) must match as a whole. */
+                                            $keys[condition.key][index] = aui_cf_field_has_value(current_value, [condition.value], false);
+                                        } else if (current_value && current_value.indexOf(condition.value) >= 0 && aui_cf_field_in_array(current_value, $keys_values[condition.key], false, true)) {
                                             $keys[condition.key][index] = true;
                                         } else {
                                             $keys[condition.key][index] = false;
@@ -2870,7 +3086,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
                     });
 
                     /* Trigger field change */
-                    if ($keys.length) {
+                    if (Object.keys($keys).length) {
                         $el.trigger('aui_cf_field_on_change');
                     }
                 }
@@ -2917,6 +3133,62 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
                     }
 
                     return current_value;
+                }
+
+                /**
+                 * Get the individual checked values of a checkbox field.
+                 */
+                function aui_cf_field_get_checked_values($el) {
+                    var values = [];
+
+                    $el.parents('[data-rule-key]').find('input:checked').not('[data-ignore-rule]').each(function() {
+                        values.push(jQuery(this).val());
+                    });
+
+                    return values;
+                }
+
+                /**
+                 * Check whether field value(s) contain any of the condition values.
+                 */
+                function aui_cf_field_has_value(values, find, partial) {
+                    var i, j, svalue, cvalue;
+
+                    if (values === null || typeof values === 'undefined' || values === '') {
+                        return false;
+                    }
+
+                    if (!Array.isArray(values)) {
+                        values = [values];
+                    }
+
+                    if (!Array.isArray(find)) {
+                        find = [find];
+                    }
+
+                    for (i = 0; i < find.length; i++) {
+                        svalue = (find[i] === null || typeof find[i] === 'undefined') ? '' : String(find[i]).trim();
+                        if (svalue === '') {
+                            continue;
+                        }
+
+                        for (j = 0; j < values.length; j++) {
+                            cvalue = (values[j] === null || typeof values[j] === 'undefined') ? '' : String(values[j]).trim();
+                            if (cvalue === '') {
+                                continue;
+                            }
+
+                            if (cvalue === svalue || (jQuery.isNumeric(svalue) && jQuery.isNumeric(cvalue) && parseFloat(svalue) === parseFloat(cvalue))) {
+                                return true;
+                            }
+
+                            if (partial && !jQuery.isNumeric(svalue) && cvalue.indexOf(svalue) >= 0) {
+                                return true;
+                            }
+                        }
+                    }
+
+                    return false;
                 }
 
                 /**
@@ -3020,7 +3292,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
                                 $elSelect.val(setVal);
                             } else {
                                 jQuery.each(setVal, function(i, v) {
-                                    $elSelect.find('option[value="' + v + '"]').prop('selected', true);
+                                    $elSelect.find('option').filter(function() { return this.value == v; }).prop('selected', true);
                                 });
                             }
                             $elSelect.trigger('change');
@@ -3031,10 +3303,10 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
                             }
                             if (Array.isArray(setVal)) {
                                 jQuery.each(setVal, function(i, v) {
-                                    $el.find('input[type="checkbox"][value="' + v + '"]').not('[data-ignore-rule]').prop('checked', true);
+                                    $el.find('input[type="checkbox"]').not('[data-ignore-rule]').filter(function() { return this.value == v; }).prop('checked', true);
                                 });
                             } else {
-                                $el.find('input[type="checkbox"][value="' + setVal + '"]').not('[data-ignore-rule]').prop('checked', true);
+                                $el.find('input[type="checkbox"]').not('[data-ignore-rule]').filter(function() { return this.value == setVal; }).prop('checked', true);
                             }
                             break;
                         case 'radio':
@@ -3042,7 +3314,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
                                 if ($el.find('input[type="radio"]:checked').not('[data-ignore-rule]').length >= 1) {
                                     $el.find('input[type="radio"]:checked').not('[data-ignore-rule]').prop('checked', false).removeAttr('checked');
                                 }
-                                $el.find('input[type="radio"][value="' + setVal + '"]').not('[data-ignore-rule]').prop('checked', true);
+                                $el.find('input[type="radio"]').not('[data-ignore-rule]').filter(function() { return this.value == setVal; }).prop('checked', true);
                             }, 100);
                             break;
                         default:
@@ -3285,7 +3557,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		 */
 		public static function is_cornerstone_preview() {
 			$result = false;
-			if ( ! empty( $_REQUEST['cornerstone_preview'] ) || basename( $_SERVER['REQUEST_URI'] ) == 'cornerstone-endpoint' ) {
+			if ( ! empty( $_REQUEST['cornerstone_preview'] ) || ( isset( $_SERVER['REQUEST_URI'] ) && basename( $_SERVER['REQUEST_URI'] ) == 'cornerstone-endpoint' ) ) {
 				$result = true;
 			}
 
@@ -3315,7 +3587,7 @@ if ( ! class_exists( 'AyeCode_UI_Settings' ) ) {
 		 */
 		public static function is_oxygen_preview() {
 			$result = false;
-			if ( ! empty( $_REQUEST['ct_builder'] ) || ( ! empty( $_REQUEST['action'] ) && ( substr( $_REQUEST['action'], 0, 11 ) === "oxy_render_" || substr( $_REQUEST['action'], 0, 10 ) === "ct_render_" ) ) ) {
+			if ( ! empty( $_REQUEST['ct_builder'] ) || ( ! empty( $_REQUEST['action'] ) && is_string( $_REQUEST['action'] ) && ( substr( $_REQUEST['action'], 0, 11 ) === "oxy_render_" || substr( $_REQUEST['action'], 0, 10 ) === "ct_render_" ) ) ) {
 				$result = true;
 			}
 

@@ -100,8 +100,13 @@ class UsersWP_Templates {
 					// do nothing
 				}
 
-				// run the shortcodes on the content
-				$content = do_shortcode( $content );
+				/*
+				 * Run the shortcodes only if WordPress is not going to do it later on this filter (priority 11 by default).
+				 * Running them twice would parse the rendered forms, so visitor values in them could run any shortcode.
+				 */
+				if ( (int) has_filter( 'the_content', 'do_shortcode' ) <= 10 ) {
+					$content = do_shortcode( $content );
+				}
 
 				// run block content if its available
 				if ( function_exists( 'do_blocks' ) ) {
@@ -207,7 +212,7 @@ class UsersWP_Templates {
 				$redirect_page_id = uwp_get_page_id( 'account_page', false );
 
 				if ( isset( $_REQUEST['redirect_to'] ) && ! empty( $_REQUEST['redirect_to'] ) ) {
-					$redirect_to = esc_url_raw( $_REQUEST['redirect_to'] );
+					$redirect_to = esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) );
 				} elseif ( isset( $redirect_page_id ) && (int) $redirect_page_id > 0 ) {
 					$redirect_to = get_permalink( $redirect_page_id );
 				} else {
@@ -222,10 +227,10 @@ class UsersWP_Templates {
 		           ( $change_page && ( (int) $change_page == $current_page_id ) ) ) {
 			if ( ! is_user_logged_in() ) {
 				if ( isset( $_REQUEST['redirect_to'] ) && ! empty( $_REQUEST['redirect_to'] ) ) {
-					$redirect_to = esc_url( $_REQUEST['redirect_to'] );
+					$redirect_to = esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) );
 					$login_page = add_query_arg(
 						array(
-							'redirect_to' => $redirect_to,
+							'redirect_to' => urlencode( $redirect_to ),
 						),
 						get_permalink($login_page)
 					);
@@ -349,8 +354,8 @@ class UsersWP_Templates {
 	 */
 	public function logout_redirect() {
 		$redirect_page_id = uwp_get_page_id( 'logout_redirect_to' );
-		if ( isset( $_REQUEST['redirect_to'] ) ) {
-			$redirect_to = esc_url( $_REQUEST['redirect_to'] );
+		if ( ! empty( $_REQUEST['redirect_to'] ) ) {
+			$redirect_to = esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) );
 		} elseif ( isset( $redirect_page_id ) && (int) $redirect_page_id > 0 ) {
 			$redirect_to = get_permalink( $redirect_page_id );
 		} else {
@@ -399,10 +404,10 @@ class UsersWP_Templates {
 			$block_wp_reg = uwp_get_option( 'wp_register_redirect' );
 			if ( $reg_page_id && $block_wp_reg == '1' ) {
 
-				$redirect    = isset( $_REQUEST['redirect_to'] ) ? esc_url( $_REQUEST['redirect_to'] ) : '';
+				$redirect    = isset( $_REQUEST['redirect_to'] ) ? esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) ) : '';
 				$redirect_to = get_permalink( $reg_page_id );
 				if ( $redirect ) {
-					$redirect_to = add_query_arg( 'redirect_to', $redirect, $redirect_to );
+					$redirect_to = add_query_arg( 'redirect_to', urlencode( $redirect ), $redirect_to );
 				}
 				wp_safe_redirect( $redirect_to );
 				exit();
@@ -440,8 +445,8 @@ class UsersWP_Templates {
 			if ( $redirect ) {
 				$login_url = add_query_arg( 'redirect_to', urlencode( $redirect ), $login_page );
 			} elseif ( isset( $redirect_page_id ) && (int) $redirect_page_id == - 1 && wp_get_referer() ) {
-				$redirect_to = esc_url( wp_get_referer() );
-				$login_url   = add_query_arg( 'redirect_to', $redirect_to, $login_page );
+				$redirect_to = esc_url_raw( wp_get_referer() );
+				$login_url   = add_query_arg( 'redirect_to', urlencode( $redirect_to ), $login_page );
 			} elseif ( isset( $redirect_page_id ) && $redirect_page_id > 0 ) {
 				$redirect_to = get_permalink( $redirect_page_id );
 				$login_url   = add_query_arg( 'redirect_to', $redirect_to, $login_page );
@@ -466,11 +471,11 @@ class UsersWP_Templates {
 		$register_page_id = uwp_get_page_id( 'register_page' );
 		$redirect_page_id = uwp_get_page_id( 'register_redirect_to' );
 
-		$redirect = isset( $_REQUEST['redirect_to'] ) ? esc_url( $_REQUEST['redirect_to'] ) : '';
+		$redirect = isset( $_REQUEST['redirect_to'] ) ? esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) ) : '';
 		if ( isset( $register_page_id ) && $register_page_id > 0 ) {
 			$register_page = get_permalink( $register_page_id );
 			if ( $register_url && isset( $redirect ) && ! empty( $redirect ) ) {
-				$register_url = add_query_arg( 'redirect_to', $redirect, $register_page );
+				$register_url = add_query_arg( 'redirect_to', urlencode( $redirect ), $register_page );
 			} elseif ( (int) $redirect_page_id > 0 ) {
 				$redirect_to  = get_permalink( $redirect_page_id );
 				$register_url = add_query_arg( 'redirect_to', $redirect_to, $register_page );
@@ -496,10 +501,10 @@ class UsersWP_Templates {
 			return $lostpassword_url;
 		}
 
-		$redirect = isset( $_REQUEST['redirect_to'] ) ? esc_url( $_REQUEST['redirect_to'] ) : '';
+		$redirect = isset( $_REQUEST['redirect_to'] ) ? esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) ) : '';
 		if ( $forgot_page_url ) {
 			if ( $forgot_page_url && isset( $redirect ) && ! empty( $redirect ) ) {
-				$lostpassword_url = add_query_arg( 'redirect_to', $redirect, $forgot_page_url );
+				$lostpassword_url = add_query_arg( 'redirect_to', urlencode( $redirect ), $forgot_page_url );
 			} else {
 				$lostpassword_url = $forgot_page_url;
 			}
@@ -803,7 +808,7 @@ class UsersWP_Templates {
 			if ( isset( $args['redirect_to'] ) && ! empty( $args['redirect_to'] ) ) {
 				$redirect_to = $args['redirect_to'];
 			} elseif ( isset( $_REQUEST['redirect_to'] ) && ! empty( $_REQUEST['redirect_to'] ) ) {
-				$redirect_to = esc_url( urldecode( $_REQUEST['redirect_to'] ) );
+				$redirect_to = esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) );
 			} else {
 				if ( - 1 == uwp_get_option( 'login_redirect_to', - 1 ) ) {
 					$referer = wp_get_referer();
@@ -818,7 +823,8 @@ class UsersWP_Templates {
 			$redirect_to = apply_filters('uwp_login_redirect_to', $redirect_to, $args);
 
 			if ( $redirect_to ) {
-				echo '<input type="hidden" name="redirect_to" value="' . esc_url( $redirect_to ) . '"/>';
+				// esc_url() keeps square brackets in the host, encode them so the value can never be parsed as a shortcode.
+				echo '<input type="hidden" name="redirect_to" value="' . str_replace( array( '[', ']' ), array( '%5B', '%5D' ), esc_url( $redirect_to ) ) . '"/>';
 			}
 
 			echo '<input type="hidden" name="uwp_login_nonce" value="' . esc_attr( wp_create_nonce( 'uwp-login-nonce' ) ) . '" />';
@@ -836,7 +842,7 @@ class UsersWP_Templates {
 				if ( - 1 ==  $redirect_to_value) {
 					$referer = wp_get_referer();
 					if ( isset( $_REQUEST['redirect_to'] ) && ! empty( $_REQUEST['redirect_to'] ) ) {
-						$redirect_to = esc_url( urldecode( $_REQUEST['redirect_to'] ) );
+						$redirect_to = esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) );
 					} else if ( isset( $referer ) && ! empty( $referer ) ) {
 						$redirect_to = $referer;
 					} else {
@@ -848,7 +854,8 @@ class UsersWP_Templates {
 			$redirect_to = apply_filters('uwp_register_redirect_to', $redirect_to, $args);
 
 			if ( $redirect_to ) {
-				echo '<input type="hidden" name="redirect_to" value="' . esc_url( $redirect_to ) . '"/>';
+				// esc_url() keeps square brackets in the host, encode them so the value can never be parsed as a shortcode.
+				echo '<input type="hidden" name="redirect_to" value="' . str_replace( array( '[', ']' ), array( '%5B', '%5D' ), esc_url( $redirect_to ) ) . '"/>';
 			}
 
 			$hash = substr( hash( 'SHA256', AUTH_KEY . site_url() ), 0, 25 );
@@ -1014,7 +1021,7 @@ class UsersWP_Templates {
 		}
 
 		if ( ! empty( $custom_redirect ) ) {
-			$redirect = esc_url( $custom_redirect );
+			$redirect = esc_url_raw( $custom_redirect );
 		} else if ( isset($redirect_page_id) && !empty($redirect_page_id) ) {
 			if ( uwp_is_wpml() ) {
 				$wpml_page_id = uwp_wpml_object_id( $redirect_page_id, 'page', true, ICL_LANGUAGE_CODE );
@@ -1266,41 +1273,124 @@ class UsersWP_Templates {
 	}
 
 	/**
+	 * Whether the user has not confirmed their email yet.
+	 *
+	 * @param WP_User|int $user User object or ID.
+	 *
+	 * @return bool
+	 */
+	public function is_unconfirmed_user( $user ) {
+		$user_id = $user instanceof WP_User ? $user->ID : absint( $user );
+
+		if ( ! $user_id || 'email_unconfirmed' !== get_user_meta( $user_id, 'uwp_mod', true ) ) {
+			return false;
+		}
+
+		$user = $user instanceof WP_User ? $user : get_userdata( $user_id );
+
+		return $user && ! in_array( 'administrator', (array) $user->roles, true );
+	}
+
+	/**
+	 * Refuses authentication for unconfirmed accounts.
+	 *
+	 * @param WP_User|WP_Error|null $user User or error.
+	 *
+	 * @return WP_User|WP_Error|null
+	 */
+	public function block_unconfirmed_authenticate( $user ) {
+		if ( ! $user instanceof WP_User || ! $this->is_unconfirmed_user( $user ) ) {
+			return $user;
+		}
+
+		$message = __( 'Your account is not activated yet. Please check your email for activation email.', 'userswp' );
+
+		$login_page_url = uwp_get_login_page_url();
+		if ( $login_page_url ) {
+			$resend_link = add_query_arg(
+				array(
+					'user_id' => $user->ID,
+					'action'  => 'uwp_resend',
+					'_nonce'  => wp_create_nonce( 'uwp_resend' ),
+				),
+				$login_page_url
+			);
+
+			$message .= ' <a href="' . esc_url( $resend_link ) . '">' . esc_html__( 'Resend', 'userswp' ) . '</a>';
+		}
+
+		return new WP_Error( 'uwp_act_pending', $message );
+	}
+
+	/**
+	 * Drops the current user when unconfirmed (application passwords, old sessions).
+	 *
+	 * @param int|false $user_id User ID.
+	 *
+	 * @return int|false
+	 */
+	public function block_unconfirmed_current_user( $user_id ) {
+		if ( $user_id && $this->is_unconfirmed_user( $user_id ) ) {
+			return false;
+		}
+
+		return $user_id;
+	}
+
+	/**
 	 * Redirects the user to login page when email not confirmed.
 	 *
+	 * @since   1.0.0
+	 * @package userswp
+	 *
 	 * @param string $username Username.
-	 * @param object $user     User object.
+	 * @param object $user     Logged in user object.
 	 *
-	 * @return      void
-	 * @package     userswp
-	 *
-	 * @since       1.0.0
+	 * @return void
 	 */
 	public function unconfirmed_login_redirect( $username, $user ) {
-		if ( ! is_wp_error( $user ) ) {
-			$mod_value = get_user_meta( $user->ID, 'uwp_mod', true );
-			if ( $mod_value == 'email_unconfirmed' ) {
-				if ( ! in_array( 'administrator', $user->roles ) ) {
-					$login_page = uwp_get_page_id( 'login_page', false );
-					if ( $login_page ) {
-						$redirect_to = add_query_arg( array(
-							'uwp_err' => 'act_pending',
-							'user_id' => $user->ID
-						), get_permalink( $login_page ) );
-						wp_destroy_current_session();
-						wp_clear_auth_cookie();
-						if ( wp_doing_ajax() ) {
-							global $userswp;
-							$message = $userswp->notices->form_notice_by_key( 'act_pending', false, $user->ID );
-							wp_send_json_error( $message );
-						} else {
-							wp_redirect( $redirect_to );
-						}
-						exit();
-					}
-				}
-			}
+		if ( ! $user instanceof WP_User ) {
+			return;
 		}
+
+		if ( 'email_unconfirmed' !== get_user_meta( $user->ID, 'uwp_mod', true ) ) {
+			return;
+		}
+
+		if ( in_array( 'administrator', (array) $user->roles, true ) ) {
+			return;
+		}
+
+		// wp_destroy_current_session() reads the token from $_COOKIE, which does not
+		// yet contain the cookie issued during this request, so destroy by user instead.
+		WP_Session_Tokens::get_instance( $user->ID )->destroy_all();
+		wp_clear_auth_cookie();
+		wp_set_current_user( 0 );
+
+		global $userswp;
+
+		$message = $userswp->notices->form_notice_by_key( 'act_pending', false, $user->ID );
+
+		if ( wp_doing_ajax() ) {
+			wp_send_json_error( array( 'message' => $message ) );
+		}
+
+		$login_page = uwp_get_page_id( 'login_page', false );
+
+		if ( ! $login_page ) {
+			return;
+		}
+
+		$redirect_to = add_query_arg(
+			array(
+				'uwp_err' => 'act_pending',
+				'user_id' => $user->ID,
+			),
+			get_permalink( $login_page )
+		);
+
+		wp_safe_redirect( $redirect_to );
+		exit;
 	}
 
 	/**

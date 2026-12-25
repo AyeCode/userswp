@@ -1473,7 +1473,8 @@ function uwp_get_localize_data()
 		'uwp_pass_strength' => uwp_get_option("register_min_password_strength", 0),
 		'uwp_strong_pass_msg' => !empty($pass_msg) ? $pass_msg : __("Please enter valid strong password.", "userswp"),
 		'default_banner' => uwp_get_default_banner_uri(),
-		'basicNonce' => esc_attr(wp_create_nonce('uwp_basic_nonce'))
+		'basicNonce' => esc_attr(wp_create_nonce('uwp_basic_nonce')),
+		'wordfence_2fa_active' => ( class_exists( '\WordfenceLS\Controller_Users' ) && class_exists( '\WordfenceLS\Controller_TOTP' ) ) ? 1 : ''
 	);
 
 	return apply_filters('uwp_localize_data', $uwp_localize_data);
@@ -1871,11 +1872,15 @@ function uwp_get_activation_link($user_id)
 
 	do_action('uwp_activation_key', $user_data->user_login, $key);
 
-	if (empty($wp_hasher)) {
-		require_once ABSPATH . 'wp-includes/class-phpass.php';
-		$wp_hasher = new PasswordHash(8, true);
+	if ( function_exists( 'wp_fast_hash' ) ) {
+		$hashed = wp_fast_hash( $key );
+	} else {
+		if ( empty( $wp_hasher ) ) {
+			require_once ABSPATH . 'wp-includes/class-phpass.php';
+			$wp_hasher = new PasswordHash( 8, true );
+		}
+		$hashed = $wp_hasher->HashPassword( $key );
 	}
-	$hashed = $wp_hasher->HashPassword($key);
 	$wpdb->update($wpdb->users, array('user_activation_key' => time() . ":" . $hashed), array('user_login' => $user_data->user_login)); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	update_user_meta($user_id, 'uwp_mod', 'email_unconfirmed');
 
@@ -1889,7 +1894,7 @@ function uwp_get_activation_link($user_id)
 
 	$activation_link = add_query_arg(
 		$activation_args,
-		home_url('/login/')
+		uwp_get_page_link( 'login' )
 	);
 
 	return apply_filters('uwp_activation_link', $activation_link, $user_id, $user_data, $activation_args);
@@ -2033,4 +2038,235 @@ function uwp_get_username($user_id)
 	$display_name = ! empty($user_data->display_name) ? $user_data->display_name : $user_data->user_login;
 
 	return apply_filters('uwp_get_username', $display_name, $user_id, $user_data);
+}
+
+/**
+ * File relative url.
+ *
+ * @since 1.2.66
+ *
+ * @param string $url URL.
+ * @param bool $full_path Optional. Full Path. Default false.
+ * @return string
+ */
+function uwp_get_file_relative_url( $url, $full_path = false ) {
+	$url = trim( $url );
+
+	if ( !$url ) {
+		return $url;
+	}
+
+	$relative_url = $url;
+	$url = trim( $url, '/\\' ); // clean slashes
+
+	$upload_dir = wp_upload_dir();
+	$upload_basedir = $upload_dir['basedir'];
+	$upload_baseurl = $upload_dir['baseurl'];
+	$content_dir = untrailingslashit( WP_CONTENT_DIR );
+	$content_url = untrailingslashit( WP_CONTENT_URL );
+
+	if ( strpos( $upload_baseurl, 'https://' ) === 0 ) {
+		$https = 'https://';
+		$match_upload_baseurl = str_replace( 'https://', '', $upload_baseurl );
+		$content_url = str_replace( 'http://', 'https://', $content_url );
+	} else {
+		$https = 'http://';
+		$match_upload_baseurl = str_replace( 'http://', '', $upload_baseurl );
+		$content_url = str_replace( 'https://', 'http://', $content_url );
+	}
+
+	$match_content_url = strpos( $content_url, 'https://' ) === 0 ? str_replace( 'https://', '', $content_url ) : str_replace( 'http://', '', $content_url );
+	$match_url = strpos( $url, 'https://' ) === 0 ? str_replace( 'https://', '', $url ) : str_replace( 'http://', '', $url );
+
+	// www.
+	$www = '';
+	if ( strpos( $match_upload_baseurl, 'www.' ) === 0 ) {
+		$www = 'www.';
+		$match_upload_baseurl = str_replace( 'www.', '', $match_upload_baseurl );
+	}
+	if ( strpos( $match_content_url, 'www.' ) === 0 ) {
+		$match_content_url = str_replace( 'www.', '', $match_content_url );
+	}
+	if ( strpos( $match_url, 'www.' ) === 0 ) {
+		$match_url = str_replace( 'www.', '', $match_url );
+	}
+
+	if ( $full_path ) {
+		if ( strpos( $relative_url, 'http://' ) === 0 || strpos( $relative_url, 'https://' ) === 0 ) {
+			if ( strpos( $match_url, $match_upload_baseurl ) === 0 || strpos( $match_url, $match_content_url ) === 0 ) {
+				$relative_url = $https . $www . $match_url;
+			}
+		} else {
+			if ( is_file( $content_dir . '/' . $match_url ) && file_exists( $content_dir . '/' . $match_url ) ) { // url contains content url
+				$relative_url = $content_url . '/' . $match_url;
+			} elseif ( is_file( $upload_basedir . '/' . $match_url ) && file_exists( $upload_basedir . '/' . $match_url ) ) { // url contains content url
+				$relative_url = $upload_baseurl . '/' . $match_url;
+			}
+		}
+	} else {
+		if ( substr_count( $match_url, $match_upload_baseurl ) > 1 || substr_count( $match_url, $match_content_url ) > 1 ) {
+			return '';
+		}
+
+		if ( strpos( $match_url, $match_upload_baseurl ) === 0 ) { // url contains uploads baseurl
+			$relative_url = substr( $match_url, strlen( $match_upload_baseurl ) );
+		} elseif ( strpos( $match_url, $match_content_url ) === 0 ) { // url contains content url
+			$relative_url = substr( $match_url, strlen( $match_content_url ) );
+		}
+
+		$relative_url = trim( $relative_url, '/\\' );
+
+		if ( false !== strpos( $relative_url, '..' ) ) {
+			return '';
+		}
+	}
+
+	return apply_filters( 'uwp_get_file_relative_url', $relative_url, $url, $full_path );
+}
+
+/**
+ * Returns the legacy (insecure) dummy users password.
+ *
+ * @since 1.2.79
+ *
+ * @return string
+ */
+function uwp_get_legacy_dummy_users_password() {
+	return substr( hash( 'SHA256', AUTH_KEY . site_url() ), 0, 15 );
+}
+
+/**
+ * Returns the site specific password for dummy users.
+ *
+ * @since 1.2.79
+ *
+ * @return string
+ */
+function uwp_get_dummy_users_password() {
+	$password = get_option( 'uwp_dummy_users_password' );
+
+	if ( empty( $password ) || ! is_string( $password ) ) {
+		$password = wp_generate_password( 20, false, false );
+		update_option( 'uwp_dummy_users_password', $password, false );
+	}
+
+	return $password;
+}
+
+/**
+ * Resets dummy users that still use the legacy password and logs them out.
+ *
+ * @since 1.2.79
+ *
+ * @return void
+ */
+function uwp_maybe_reset_legacy_dummy_users_password() {
+	if ( get_option( 'uwp_dummy_users_password_reset' ) ) {
+		return;
+	}
+
+	// Set the flag first so concurrent requests don't repeat the work.
+	update_option( 'uwp_dummy_users_password_reset', 1 );
+
+	$dummy_users = get_users(
+		array(
+			'meta_key'   => 'uwp_dummy_user',
+			'meta_value' => '1',
+			'fields'     => 'all',
+		)
+	);
+
+	if ( empty( $dummy_users ) ) {
+		return;
+	}
+
+	$legacy_password = uwp_get_legacy_dummy_users_password();
+	$new_password    = uwp_get_dummy_users_password();
+
+	foreach ( $dummy_users as $user ) {
+		if ( ! wp_check_password( $legacy_password, $user->user_pass, $user->ID ) ) {
+			continue;
+		}
+
+		wp_set_password( $new_password, $user->ID );
+
+		// End any sessions that may have been opened with the legacy password.
+		if ( class_exists( 'WP_Session_Tokens' ) ) {
+			WP_Session_Tokens::get_instance( $user->ID )->destroy_all();
+		}
+	}
+}
+add_action( 'init', 'uwp_maybe_reset_legacy_dummy_users_password', 20 );
+
+/**
+ * Blocks login to dummy users with the legacy password.
+ *
+ * @since 1.2.79
+ *
+ * @param WP_User|WP_Error $user     User object or error.
+ * @param string           $password Password given at login.
+ *
+ * @return WP_User|WP_Error
+ */
+function uwp_block_legacy_dummy_users_password( $user, $password ) {
+	if ( ! $user instanceof WP_User || ! is_string( $password ) || '' === $password ) {
+		return $user;
+	}
+
+	if ( ! get_user_meta( $user->ID, 'uwp_dummy_user', true ) ) {
+		return $user;
+	}
+
+	if ( hash_equals( uwp_get_legacy_dummy_users_password(), $password ) ) {
+		return new WP_Error( 'incorrect_password', __( '<strong>Error:</strong> The password you entered is incorrect.', 'userswp' ) );
+	}
+
+	return $user;
+}
+add_filter( 'wp_authenticate_user', 'uwp_block_legacy_dummy_users_password', 10, 2 );
+
+/**
+ * Sanitize user submitted HTML from an editor type field.
+ *
+ * Runs wp_kses_post() and then removes class names that UsersWP JavaScript uses
+ * as behaviour hooks (e.g. "uwp_more") so that users can't attach plugin
+ * scripts to their own content.
+ *
+ * @since 1.2.84
+ *
+ * @param string $value Raw or stored value.
+ *
+ * @return string Sanitized HTML.
+ */
+function uwp_sanitize_editor_value( $value ) {
+	if ( ! is_scalar( $value ) || $value === '' ) {
+		return '';
+	}
+
+	$value = wp_kses_post( (string) $value );
+
+	$reserved = apply_filters( 'uwp_editor_reserved_classes', array( 'uwp_more', 'uwp_more_link', 'uwp_more_content', 'uwp_more_ellipses' ) );
+
+	if ( ! empty( $reserved ) && stripos( $value, 'class' ) !== false ) {
+		$reserved = array_map( 'strtolower', (array) $reserved );
+
+		// wp_kses() normalizes attributes to name="value" form.
+		$value = preg_replace_callback(
+			'/(\sclass\s*=\s*")([^"]*)(")/i',
+			function ( $matches ) use ( $reserved ) {
+				$classes = preg_split( '/\s+/', trim( $matches[2] ) );
+				$classes = array_filter(
+					$classes,
+					function ( $class ) use ( $reserved ) {
+						return $class !== '' && ! in_array( strtolower( $class ), $reserved, true );
+					}
+				);
+
+				return $matches[1] . implode( ' ', $classes ) . $matches[3];
+			},
+			$value
+		);
+	}
+
+	return $value;
 }

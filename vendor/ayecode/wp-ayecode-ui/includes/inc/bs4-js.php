@@ -136,10 +136,15 @@
      * Initiate Select2 items.
      */
     function aui_init_select2(){
-        var select2_args = jQuery.extend({}, aui_select2_locale());
+        var select2Args, select2Locale = aui_select2_locale();
         jQuery("select.aui-select2").each(function() {
             if (!jQuery(this).hasClass("select2-hidden-accessible")) {
-                jQuery(this).select2(select2_args);
+                select2Args = jQuery.extend({}, select2Locale);
+                if (jQuery(this).closest('.modal.show').length && jQuery(this).closest('.modal-body').length) {
+                    // Keep the dropdown inside the modal to prevent focus trapping.
+                    select2Args.dropdownParent = jQuery(this).closest('.modal-body');
+                }
+                jQuery(this).select2(select2Args);
             }
         });
     }
@@ -219,6 +224,61 @@
 
     }
 
+    var aui_popover_allowlist_cache = null;
+
+    /**
+     * Get the whiteList used to sanitize `popover-html` content.
+     * Bootstrap's default whiteList merged with the extra tags/attributes.
+     */
+    function aui_popover_allowlist() {
+        if (aui_popover_allowlist_cache) {
+            return aui_popover_allowlist_cache;
+        }
+
+        var extra = <?php echo wp_json_encode( (object) ( isset( $popover_allowlist ) ? $popover_allowlist : array() ) ); ?>,
+            Popover = typeof jQuery.fn.popover === 'function' && jQuery.fn.popover.Constructor ? jQuery.fn.popover.Constructor : ( window.bootstrap && window.bootstrap.Popover ? window.bootstrap.Popover : null ),
+            defaults = Popover && Popover.Default && Popover.Default.whiteList ? Popover.Default.whiteList : null,
+            allowList = {},
+            tag, i, attr;
+
+        // Use default list.
+        if (!defaults) {
+            return null;
+        }
+
+        // Extend with the defaults.
+        for (tag in defaults) {
+            if (Object.prototype.hasOwnProperty.call(defaults, tag)) {
+                allowList[tag] = defaults[tag].slice(0);
+            }
+        }
+
+        for (tag in extra) {
+            if (!Object.prototype.hasOwnProperty.call(extra, tag) || !Array.isArray(extra[tag])) {
+                continue;
+            }
+
+            if (!allowList[tag]) {
+                allowList[tag] = [];
+            }
+
+            for (i = 0; i < extra[tag].length; i++) {
+                attr = extra[tag][i];
+
+                // data-* prefix with a wildcard, e.g. data-my-plugin-*
+                if (attr.charAt(attr.length - 1) === '*') {
+                    allowList[tag].push(new RegExp('^' + attr.slice(0, -1) + '[\\w-]*$', 'i'));
+                } else if (allowList[tag].indexOf(attr) === -1) {
+                    allowList[tag].push(attr);
+                }
+            }
+        }
+
+        aui_popover_allowlist_cache = allowList;
+
+        return allowList;
+    }
+
     /**
      * Initiate tooltips on the page.
      */
@@ -231,9 +291,17 @@
 
         if (typeof jQuery.fn.popover === 'function') {
             jQuery('[data-toggle="popover"]').popover();
-            jQuery('[data-toggle="popover-html"]').popover({
-                html: true
-            });
+
+            var popoverArgs = {
+                html: true,
+                sanitize: <?php echo ( ! isset( $popover_sanitize ) || ! empty( $popover_sanitize ) ) ? 'true' : 'false'; ?>
+            };
+
+            if (popoverArgs.sanitize && aui_popover_allowlist()) {
+                popoverArgs.whiteList = aui_popover_allowlist();
+            }
+
+            jQuery('[data-toggle="popover-html"]').popover(popoverArgs);
         } else {
             console.log('jQuery.fn.popover not found');
         }
@@ -270,6 +338,10 @@
     }
 
     function aui_modal_iframe($title,$url,$footer,$dismissible,$class,$dialog_class,$body_class,responsive){
+        $url = aui_sanitize_url($url);
+        if (!$url) {
+            return;
+        }
         if(!$body_class){$body_class = 'p-0';}
         var wClass = 'text-center position-absolute w-100 text-dark overlay overlay-white p-0 m-0 d-none d-flex justify-content-center align-items-center';
         var $body = "", sClass = "w-100 p-0 m-0";
@@ -297,7 +369,7 @@
             });
 
             //resize the iframe once loaded.
-            iFrame.load(function() {
+            iFrame.on('load', function() {
                 jQuery('.ac-preview-loading').removeClass('d-flex');
             });
         });
@@ -433,16 +505,15 @@
                 jQuery($carousel).find('.carousel-inner').removeClass('aui-multiple-items').html(jQuery($carousel).find('.carousel-inner-original').html());
                 jQuery($carousel).find(".carousel-indicators li").removeClass("d-none");
             }
-
         }else{
             // new items
-            var $md_count = jQuery($carousel).data('limit_show');
+            var $md_count = parseInt(jQuery($carousel).data('limit_show'));
+            if (isNaN($md_count) || $md_count < 1) { $md_count = 1; }
             var $new_items = '';
             var $new_items_count = 0;
             var $new_item_count = 0;
             var $closed = true;
             Object.keys($items).forEach(function(key,index) {
-
                 // close
                 if(index != 0 && Number.isInteger(index/$md_count) ){
                     $new_items += '</div></div>';
@@ -461,8 +532,6 @@
                 // content
                 $new_items += '<div class="col pr-1 pl-0">'+$items[index]+'</div>';
                 $new_item_count++;
-
-
             });
 
             // close if not closed in the loop
@@ -639,8 +708,8 @@
 
                 // iframe
                 var css_height = window.innerWidth > window.innerHeight ? '95vh' : 'auto';
-                var url = jQuery(a).attr('href');
-                var iframe = '<iframe class="embed-responsive-item" style="height:'+css_height +'" src="'+url+'?rel=0&amp;showinfo=0&amp;modestbranding=1&amp;autoplay=1" id="video" allow="autoplay"></iframe>';
+                var url = aui_sanitize_url(jQuery(a).attr('href'),{fallback:'about:blank'});
+                var iframe = url ? jQuery('<iframe class="embed-responsive-item" id="video" allow="autoplay"></iframe>').attr('style', 'height:' + css_height).attr('src', url + '?rel=0&showinfo=0&modestbranding=1&autoplay=1').get(0).outerHTML : '';
                 var img = iframe ;//.css('height',css_height).get(0).outerHTML;
                 $carousel += img;
 
@@ -684,7 +753,7 @@
      */
     function aui_init_modal_iframe() {
         jQuery('.aui-has-embed, [data-aui-embed="iframe"]').each(function(e){
-            if (!jQuery(this).hasClass('aui-modal-iframed') && jQuery(this).data('embed-url')) {
+            if (!jQuery(this).hasClass('aui-modal-iframed') && jQuery(this).data('embed-url') && aui_sanitize_url(jQuery(this).data('embed-url'))) {
                 jQuery(this).addClass('aui-modal-iframed');
 
                 jQuery(this).on("click",function(e1) {
@@ -990,18 +1059,191 @@
 
     // fire when URL changes also.
     let FSElastUrl = location.href;
-    new MutationObserver(() => {
+
+    /**
+     * Re-bind the scroll handler when the editor navigates to another template or page.
+     *
+     * This used to run from a MutationObserver watching the whole document, so it was
+     * called for every DOM change the editor made, typing included, just to compare a
+     * URL. Watching the URL itself does the same job for a fraction of the cost.
+     */
+    function aui_fse_check_url_change(){
         const url = location.href;
-        if (url !== FSElastUrl) {
-            FSElastUrl = url;
-            aui_fse_set_data_scroll();
-            // fire a second time incase of load delays.
-            setTimeout(function(){
-                aui_fse_set_data_scroll();
-            }, 2000);
+
+        if ( url === FSElastUrl ) {
+            return;
         }
-    }).observe(document, {subtree: true, childList: true});
-	<?php } ?>
 
+        FSElastUrl = url;
+        aui_fse_set_data_scroll();
 
+        // fire a second time incase of load delays.
+        setTimeout(function(){
+            aui_fse_set_data_scroll();
+        }, 2000);
+    }
+
+    window.addEventListener('popstate', aui_fse_check_url_change);
+    window.addEventListener('hashchange', aui_fse_check_url_change);
+
+    // The editor navigates with history.pushState(), which fires no event, so poll too.
+    setInterval(aui_fse_check_url_change, 500);
+<?php } ?>
+/**
+ * Sanitizes and validates a URL for safe use in an HTML attribute or a DOM property.
+ *
+ * @param {string} url - The URL to sanitize.
+ * @param {Object} [options] - Configuration options.
+ * @param {boolean} [options.allowRelative=false] - Allow same-origin relative URLs.
+ * @param {string} [options.baseOrigin=''] - Base URL for relative URLs when there is no window (SSR).
+ * @param {string[]|null} [options.allowedDomains=null] - Exact hostnames to allow (e.g. 'www.youtube.com').
+ *        null = no allowlist, [] = block all. A non-array, or any entry that is not a valid
+ *        hostname string, blocks all URLs.
+ * @returns {string} The sanitized URL, or fallback.
+ */
+function aui_sanitize_url(url, options) {
+    const FALLBACK_URL = ''; // '' OR 'about:blank'
+    const {
+		fallback = FALLBACK_URL,
+		allowRelative = false,
+		baseOrigin = '',
+		allowedDomains = null
+	  } = options || {};
+
+    if (typeof url !== 'string' || url.trim() === '') {
+        return fallback;
+    }
+
+    // Validate and normalize the allowlist up front (fail closed if malformed).
+    // Entries are normalized by the same parser as the URL (case, trailing spaces, IDN -> punycode).
+    let allowedHosts = null;
+
+    if (allowedDomains !== null) {
+        if (!Array.isArray(allowedDomains)) {
+            return fallback;
+        }
+
+        allowedHosts = [];
+
+        for (const domain of allowedDomains) {
+            if (typeof domain !== 'string' || domain.trim() === '') {
+                return fallback;
+            }
+
+            try {
+                allowedHosts.push(new URL('https://' + domain.trim()).hostname);
+            } catch (e) {
+                return fallback;
+            }
+        }
+    }
+
+    // Resolve the base used for relative URLs.
+    let currentOrigin = 'http://localhost';
+    let currentHref = 'http://localhost/';
+
+    if (typeof window !== 'undefined') {
+        currentOrigin = window.location.origin;
+        currentHref = window.location.href;
+    } else if (baseOrigin) {
+        try {
+            const normalizedBase = new URL(baseOrigin);
+            currentOrigin = normalizedBase.origin;
+            currentHref = normalizedBase.href;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    // Parse with the native WHATWG URL parser (the same parser the browser uses to load the URL).
+    let parsed;
+    let isRelative = false;
+
+    try {
+        parsed = new URL(url);
+    } catch (e) {
+        if (!allowRelative) {
+            return fallback;
+        }
+
+        // On the server, never resolve relative URLs against the localhost placeholder.
+        if (typeof window === 'undefined' && !baseOrigin) {
+            return fallback;
+        }
+
+        try {
+            parsed = new URL(url, currentHref);
+            isRelative = true;
+        } catch (e2) {
+            return fallback;
+        }
+    }
+
+    // Only http and https.
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        return fallback;
+    }
+
+    // Hostnames are not percent-encoded by the parser, so allow only real hostname characters
+    // (IDNs are already punycode here) or a bracketed IPv6 address. Blocks quotes, "=", "&", etc.
+    if (!/^(?:[a-z0-9_-]+\.)*[a-z0-9_-]+\.?$|^\[[0-9a-f:.]+\]$/.test(parsed.hostname)) {
+        return fallback;
+    }
+
+    // Relative URLs must stay on the current origin (blocks //evil.com, /\evil.com).
+    if (isRelative && parsed.origin !== currentOrigin) {
+        return fallback;
+    }
+
+    // No credentials (blocks https://google.com@evil.com).
+    if (parsed.username || parsed.password) {
+        return fallback;
+    }
+
+    // Exact hostname allowlist.
+    if (allowedHosts !== null && !allowedHosts.includes(parsed.hostname)) {
+        return fallback;
+    }
+
+    // The parser encodes " < > and spaces but not ' in the path, so encode quotes for any attribute quoting style.
+    return parsed.href.replace(/'/g, '%27').replace(/"/g, '%22');
+}
+
+/**
+ * Strip HTML tags.
+ * 
+ * @param {string} text - Text to strip the HTML tags from.
+ * @return {string} Stripped text.
+ */
+function aui_stripTags(text) {
+	if ('string' !== typeof text) {
+		return '';
+	}
+
+	const domParser = new DOMParser();
+	const htmlDocument = domParser.parseFromString(text, 'text/html');
+
+	// Self-assignment forces browser encoding/sanitization
+	htmlDocument.body.innerText = htmlDocument.body.innerText;
+
+	return htmlDocument.body.innerHTML;
+}
+
+/**
+ * Strip HTML tags and convert HTML entities.
+ * 
+ * @param {string} text - Text to strip tags and convert HTML entities.
+ * @return {string} Sanitized text.
+ */
+function aui_stripTagsEscHTML(text) {
+	let _text = aui_stripTags(text);
+	const textarea = document.createElement('textarea');
+
+	try {
+		textarea.textContent = _text;
+		_text = aui_stripTags(textarea.value);
+	} catch (er) {}
+
+	return _text;
+}
 </script>

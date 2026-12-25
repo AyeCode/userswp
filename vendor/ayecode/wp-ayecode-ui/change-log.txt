@@ -1,3 +1,42 @@
+= 0.2.62 - 2026-12-23 =
+* The carousel with slide option is not working with two items per slide - FIXED
+
+= 0.2.61 - 2026-12-09 =
+* Escape carousel data attributes to prevent stored XSS - FIXED/SECURITY
+
+= 0.2.60 - 2026-12-02 =
+* Conditional fields "contains" condition not working with checkbox display type - FIXED
+
+= 0.2.59 - 2026-11-02 =
+* Enable Bootstrap sanitize option for HTML popovers to prevent XSS - FIXED/SECURITY
+* Toggle buttons (.btn-check) hover & checked states don't working properly - FIXED
+
+= 0.2.58 - 2026-10-20 =
+* FSE editor input fields slow to respond while typing - FIXED
+
+= 0.2.57 - 2026-10-15 =
+* Sanitize embed/lightbox iframe URLs to block unsafe urls - FIXED/SECURITY
+* Enhanced data sanitization and output escaping - CHANGED/SECURITY
+
+= 0.2.56 - 2026-09-30 =
+* Guard the colour constants against a second copy - CHANGED
+
+= 0.2.55 - 2026-09-23 =
+* Colors render near-black when a theme.json palette color is a CSS variable - FIXED
+* --bs-btn-focus-shadow-rgb value missing var() - FIXED
+
+= 0.2.54 - 2026-09-16 =
+* Added ayecode_ui_url filter to override the AyeCode UI folder URL - ADDED
+
+= 0.2.53 - 2026-09-09 =
+* Select2 dropdowns could not be used inside a modal - FIXED
+
+= 0.2.52 - 2026-08-18 =
+* Enqueue block editor styles via block assets for iframe compatibility - COMPATIBILITY
+
+= 0.2.51 - 2026-06-30 =
+* Modal backdrop covering the modal inside a sticky element - FIXED
+
 = 0.2.50 - 2026-06-24 =
 * Check get_current_screen exists to prevent error - FIXED
 
